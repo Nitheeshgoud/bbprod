@@ -1,5 +1,5 @@
 const TrustedBrands = () => {
-  // Placeholder brand names for demonstration
+  // Sample brand names representing various business types
   const brands = [
     "TechCorp", "RetailMax", "FoodieChain", "StyleHub", 
     "HealthPlus", "GadgetWorld", "QuickMart", "CafeBlend"

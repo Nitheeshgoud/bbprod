@@ -1,8 +1,8 @@
 import express from 'express';
-import { exchangeCodeForTokens } from '../controllers/authController.js';
+import { refreshToken } from '../controllers/authController.js';
 
 const router = express.Router();
 
-router.post('/token', exchangeCodeForTokens);
+router.post('/refresh', refreshToken);
 
 export default router; 

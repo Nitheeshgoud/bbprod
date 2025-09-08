@@ -20,7 +20,6 @@ const AuthButtons = () => {
       <div className="hidden md:flex items-center space-x-3">
         <span className="text-sm text-muted-foreground">
           Welcome, User
-          {/* {email or username should be visibel} */}
         </span>
         <Button variant="ghost" size="sm" onClick={handleSignOut} className="font-medium">
           <LogOut className="w-4 h-4 mr-2" />

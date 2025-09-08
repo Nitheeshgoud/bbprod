@@ -24,7 +24,7 @@ const PowerfulConnectionsSection = () => {
         setProcessedImageUrl(url);
       } catch (error) {
         console.error('Failed to process image:', error);
-        // Fallback to original image
+        // Use original image as fallback
         setProcessedImageUrl('/images/vendor.png');
       }
     };
