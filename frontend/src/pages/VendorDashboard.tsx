@@ -1,9 +1,9 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { Chart, registerables } from 'chart.js';
+import { useDashboardData } from '../hooks/useDashboardData.js';
 import { useAuth } from '../contexts/AuthContext';
 
-// Since we can't import, we'll declare Chart.js is available.
-// In a real project: import { Chart } from 'chart.js';
+// Register Chart.js components
 Chart.register(...registerables);
 
 // --- HELPER & MOCK DATA ---
@@ -372,16 +372,26 @@ const StatCard = ({ title, value, valueColor = 'text-white' }) => (
     </div>
 );
 
-const SummaryKpiSection = () => {
-    const repeatedCustomers = mockCustomerData.filter(c => c.isRepeated).length;
-    const totalCustomers = mockCustomerData.length;
-    const repeatedPercent = Math.round((repeatedCustomers / totalCustomers) * 100);
+const SummaryKpiSection = ({ overview, loading }) => {
+    if (loading || !overview) {
+        return (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                {[1, 2, 3, 4].map(i => (
+                    <div key={i} className="bg-gray-800 p-6 rounded-xl animate-pulse">
+                        <div className="h-4 bg-gray-700 rounded mb-2"></div>
+                        <div className="h-8 bg-gray-700 rounded"></div>
+                    </div>
+                ))}
+            </div>
+        );
+    }
+
     return (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-            <StatCard title="Total Customers" value={totalCustomers.toLocaleString()} />
-            <StatCard title="Repeat Customer Rate" value={`${repeatedPercent}%`} valueColor="text-green-400" />
-            <StatCard title="Avg. Transaction Value" value={`₹${(mockCustomerData.reduce((sum, c) => sum + c.totalSpent, 0) / totalCustomers).toFixed(0)}`} />
-            <StatCard title="New Customers (This Month)" value={"120"} />
+            <StatCard title="Total Customers" value={overview.totalCustomers.toLocaleString()} />
+            <StatCard title="Repeat Customer Rate" value={`${overview.repeatRate}%`} valueColor="text-green-400" />
+            <StatCard title="Avg. Transaction Value" value={`₹${overview.avgTransactionValue.toLocaleString()}`} />
+            <StatCard title="New Customers (This Month)" value={overview.newCustomersThisMonth.toLocaleString()} />
         </div>
     );
 };
@@ -396,21 +406,82 @@ const ChartCard = ({ title, children, timeUnitSelector = null }) => (
     </div>
 );
 
-const CustomerAnalyticsSection = () => {
+const CustomerAnalyticsSection = ({ analytics, loading }) => {
     const visitsChartRef = useRef(null);
     const newVsReturningChartRef = useRef(null);
+    
     useEffect(() => {
+        if (loading || !analytics) return;
+        
         const chartInstances = [];
+        
         if (visitsChartRef.current) {
             const visitsCtx = visitsChartRef.current.getContext('2d');
-            chartInstances.push(new Chart(visitsCtx, { type: 'bar', data: { labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'], datasets: [{ label: 'Visits', data: [120, 150, 180, 130, 160, 200], backgroundColor: 'rgba(99, 102, 241, 0.7)' }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, grid: { color: 'rgba(255, 255, 255, 0.1)' }, ticks: { color: '#9CA3AF' } }, x: { grid: { display: false }, ticks: { color: '#9CA3AF' } } } } }));
+            chartInstances.push(new Chart(visitsCtx, { 
+                type: 'bar', 
+                data: { 
+                    labels: analytics.labels || ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'], 
+                    datasets: [{ 
+                        label: 'Visits', 
+                        data: analytics.visits || [120, 150, 180, 130, 160, 200], 
+                        backgroundColor: 'rgba(99, 102, 241, 0.7)' 
+                    }] 
+                }, 
+                options: { 
+                    responsive: true, 
+                    maintainAspectRatio: false, 
+                    plugins: { legend: { display: false } }, 
+                    scales: { 
+                        y: { beginAtZero: true, grid: { color: 'rgba(255, 255, 255, 0.1)' }, ticks: { color: '#9CA3AF' } }, 
+                        x: { grid: { display: false }, ticks: { color: '#9CA3AF' } } 
+                    } 
+                } 
+            }));
         }
-        if (newVsReturningChartRef.current) {
+        
+        if (newVsReturningChartRef.current && analytics.newVsReturning) {
             const newVsReturningCtx = newVsReturningChartRef.current.getContext('2d');
-            chartInstances.push(new Chart(newVsReturningCtx, { type: 'doughnut', data: { labels: ['New Customers', 'Returning Customers'], datasets: [{ data: [35, 65], backgroundColor: ['#4f46e5', '#a5b4fc'], borderWidth: 0 }] }, options: { responsive: true, maintainAspectRatio: false, cutout: '70%', plugins: { legend: { position: 'bottom', labels: { color: '#9CA3AF' } } } } }));
+            chartInstances.push(new Chart(newVsReturningCtx, { 
+                type: 'doughnut', 
+                data: { 
+                    labels: ['New Customers', 'Returning Customers'], 
+                    datasets: [{ 
+                        data: [analytics.newVsReturning.new, analytics.newVsReturning.returning], 
+                        backgroundColor: ['#4f46e5', '#a5b4fc'], 
+                        borderWidth: 0 
+                    }] 
+                }, 
+                options: { 
+                    responsive: true, 
+                    maintainAspectRatio: false, 
+                    cutout: '70%', 
+                    plugins: { legend: { position: 'bottom', labels: { color: '#9CA3AF' } } } 
+                } 
+            }));
         }
+        
         return () => chartInstances.forEach(chart => chart.destroy());
-    }, []);
+    }, [analytics, loading]);
+    
+    if (loading || !analytics) {
+        return (
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+                <div className="lg:col-span-2">
+                    <div className="bg-gray-800 p-6 rounded-xl h-80 animate-pulse">
+                        <div className="h-6 bg-gray-700 rounded mb-4 w-32"></div>
+                        <div className="h-64 bg-gray-700 rounded"></div>
+                    </div>
+                </div>
+                <div>
+                    <div className="bg-gray-800 p-6 rounded-xl h-80 animate-pulse">
+                        <div className="h-6 bg-gray-700 rounded mb-4 w-40"></div>
+                        <div className="h-64 bg-gray-700 rounded"></div>
+                    </div>
+                </div>
+            </div>
+        );
+    }
+    
     return (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
             <div className="lg:col-span-2"><ChartCard title="Visits Over Time"><canvas ref={visitsChartRef}></canvas></ChartCard></div>
@@ -419,15 +490,22 @@ const CustomerAnalyticsSection = () => {
     );
 };
 
-const CustomerExplorerSection = () => {
+const CustomerExplorerSection = ({ customers, loading, onSearch }) => {
     const [filter, setFilter] = useState('');
-    const filteredData = useMemo(() => mockCustomerData.filter(c => c.phoneNumber.includes(filter)), [filter]);
+    
+    const handleSearchChange = (e) => {
+        const value = e.target.value;
+        setFilter(value);
+        onSearch(value);
+    };
+    
+    const displayCustomers = customers || [];
     return (
         <div className="bg-gray-800 p-6 rounded-xl">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4">
                 <h3 className="text-lg font-semibold text-white">Customer Explorer</h3>
                 <div className="flex items-center space-x-2 mt-4 sm:mt-0">
-                    <input type="text" placeholder="Search phone..." value={filter} onChange={e => setFilter(e.target.value)} className="text-sm bg-gray-700 border-gray-600 text-white rounded-md focus:ring-2 focus:ring-indigo-500 w-40"/>
+                    <input type="text" placeholder="Search phone..." value={filter} onChange={handleSearchChange} className="text-sm bg-gray-700 border-gray-600 text-white rounded-md focus:ring-2 focus:ring-indigo-500 w-40"/>
                     <button className="flex items-center text-sm bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition-colors"><Download className="h-4 w-4 mr-2" />Export CSV</button>
                 </div>
             </div>
@@ -439,7 +517,7 @@ const CustomerExplorerSection = () => {
                         </tr>
                     </thead>
                     <tbody>
-                        {filteredData.slice(0, 10).map(c => (
+                        {displayCustomers.slice(0, 10).map(c => (
                             <tr key={c.id} className="border-b border-gray-700 hover:bg-gray-700/50">
                                 <td className="px-6 py-4 font-medium text-white whitespace-nowrap">{c.phoneNumber}</td>
                                 <td className="px-6 py-4">{c.totalVisits}</td>
@@ -2766,6 +2844,7 @@ const SettingsSection = () => {
 export default function App() {
   const [activeSection, setActiveSection] = useState('dashboard');
   const { setToken, setRole, setUsername } = useAuth();
+  const dashboardData = useDashboardData();
   
   // TODO: Replace with proper logout API call - POST /api/auth/logout
   // Security: Invalidate session on server, clear all auth tokens
@@ -2800,9 +2879,13 @@ export default function App() {
           <>
             <DashboardHeader />
             <InstallSoftwareBanner />
-            <SummaryKpiSection />
-            <CustomerAnalyticsSection />
-            <CustomerExplorerSection />
+            <SummaryKpiSection overview={dashboardData.overview} loading={dashboardData.loading} />
+            <CustomerAnalyticsSection analytics={dashboardData.analytics} loading={dashboardData.loading} />
+            <CustomerExplorerSection 
+              customers={dashboardData.customers} 
+              loading={dashboardData.loading} 
+              onSearch={dashboardData.setCustomerSearch} 
+            />
           </>
         );
     }

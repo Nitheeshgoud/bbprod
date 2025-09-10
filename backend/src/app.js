@@ -2,6 +2,7 @@ import express from 'express';
 import vendorRoutes from './routes/vendorRoutes.js';
 import authRoutes from './routes/authRoutes.js';
 import billRoutes from './routes/billRoutes.js';
+import dashboardRoutes from './routes/dashboardRoutes.js';
 import cors from 'cors';
 import mongoose from 'mongoose';
 import User from './models/user.js'
@@ -72,6 +73,7 @@ app.post('/api/login',async(req,res)=>{
 //app.use('/api/customer', customerRoutes);
 app.use('/api/vendor', vendorRoutes);
 app.use('/api/bills', billRoutes);
+app.use('/api/dashboard', dashboardRoutes);
 app.use('/auth', authRoutes);
 
 export default app; 
