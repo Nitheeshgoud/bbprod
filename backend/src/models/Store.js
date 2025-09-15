@@ -9,7 +9,8 @@ const storeSchema = new mongoose.Schema({
   storeId: {
     type: String,
     required: true,
-    unique: true
+    unique: true,
+    index: true
   },
   name: {
     type: String,
@@ -70,9 +71,8 @@ const storeSchema = new mongoose.Schema({
   timestamps: true
 });
 
-// Index for efficient queries
+// Index for efficient queries - removed duplicate storeId index
 storeSchema.index({ vendorId: 1 });
-storeSchema.index({ storeId: 1 });
 
 const Store = mongoose.model('Store', storeSchema);
 

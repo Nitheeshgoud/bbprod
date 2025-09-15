@@ -1,117 +1,115 @@
-# BillBox - Vendor Management Platform
+# BillBox - Digital Receipt Management Platform
 
-A comprehensive SaaS platform for vendors to manage their business operations, including customer management, campaign marketing, business analytics, and multi-store operations.
+BillBox is a modern digital receipt and bill management platform that bridges the gap between vendors and customers. Built with cutting-edge technology, it enables seamless digital receipt delivery, customer engagement, and business analytics.
 
 ## 🚀 Features
 
-### Authentication & User Management
-- **Custom authentication system** with JWT tokens
-- **Role-based access control** (Vendor/Customer)
-- **Secure login/signup flow** with form validation
-- **Session management** with automatic token refresh
+### For Vendors
+- **Digital Receipt Delivery**: Send receipts via WhatsApp, SMS, or email
+- **Customer Database Management**: Build and manage customer relationships
+- **Analytics Dashboard**: Track sales, customer behavior, and insights
+- **Campaign Management**: Create targeted marketing campaigns
+- **Multi-location Support**: Manage multiple stores from one dashboard
 
-### Vendor Registration System
-- **Complete vendor profile setup** with store information
-- **Form validation** with inline error display
-- **Business type categorization** (Grocery, Pharmacy, Electronics, etc.)
-- **Store metadata collection** (address, phone, working hours, WhatsApp opt-in)
-- **Automatic redirect logic** - new vendors go to registration, existing vendors go to dashboard
+### For Customers
+- **Digital Receipt Storage**: Organize receipts in one secure place
+- **Expense Tracking**: Automatic categorization and spending analysis
+- **Warranty Management**: Track warranties and return policies
+- **Smart Notifications**: Get reminders and special offers
 
-### Comprehensive Vendor Dashboard
-- **Real-time business analytics** with interactive charts
-- **Customer management system** with search, filtering, and export
-- **Revenue tracking and KPI monitoring**
-- **Multi-store management** with individual store performance
-- **Subscription billing management** with usage tracking
-- **Advanced campaign system** for customer communication
-
-### Campaign Management
-- **Multi-channel campaigns** (WhatsApp, SMS, Email)
-- **Template library** with pre-built marketing messages
-- **Campaign scheduling** and automation
-- **Customer segmentation** and targeting
-- **Real-time campaign analytics** and delivery tracking
-- **Template customization** with dynamic content
-
-### Customer Analytics
-- **Customer insights dashboard** with spending patterns
-- **Customer segmentation** (High Spender, Premium, Regular, New)
-- **Purchase history tracking** and analytics
-- **Customer lifetime value** calculations
-- **Retention and churn analysis**
-
-## 🛠️ Tech Stack
+## 🛠 Tech Stack
 
 ### Frontend
-- **React 18** with TypeScript
-- **Vite** for fast development and building
-- **Tailwind CSS** for styling
-- **Radix UI** and **Shadcn/ui** for UI components
-- **React Router DOM** for routing
-- **Chart.js** and **Recharts** for data visualization
-- **Framer Motion** for animations
-- **React Hook Form** with **Zod** for form validation
+- React 18 + TypeScript + Vite
+- Tailwind CSS + Shadcn/ui
+- Framer Motion for animations
+- React Router for navigation
 
 ### Backend
-- **Node.js** with Express
-- **Prisma ORM** for database operations
-- **PostgreSQL** database
-- **JWT** for API authentication
-- **AWS SDK** for S3 integration
+- Node.js + Express + MongoDB
+- JWT authentication
+- Winston logging
+- SMS integration (Twilio, MSG91, Gupshup)
 
-### Development Tools
-- **ESLint** and **TypeScript** for code quality
-- **Nodemon** for backend development
-- **PostCSS** and **Autoprefixer** for CSS processing
+## 📦 Quick Start
 
-## 📁 Project Structure
+### Prerequisites
+- Node.js 18+
+- MongoDB
+- npm/yarn
+
+### Installation & Setup
+
+1. **Clone the repository**
+```bash
+git clone https://github.com/your-username/billbox.git
+cd billbox
+```
+
+2. **Backend Setup**
+```bash
+cd backend
+npm install
+npm run dev
+```
+
+3. **Frontend Setup**
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+4. **Access the application**
+- Frontend: http://localhost:5173
+- Backend API: http://localhost:5050
+
+## 🔧 Configuration
+
+### Environment Variables
+
+Create `.env` files in both frontend and backend directories:
+
+**Backend `.env`:**
+```env
+PORT=5050
+MONGODB_URI=mongodb://localhost:27017/billbox
+JWT_SECRET=your-jwt-secret
+SMS_MODE=mock
+```
+
+**Frontend `.env`:**
+```env
+VITE_API_URL=http://localhost:5050
+```
+
+## 🏗 Project Structure
 
 ```
-Sreethamgoud-BillBox-website-version1/
-├── frontend/                 # React frontend application
+billbox/
+├── backend/                 # Node.js API server
 │   ├── src/
-│   │   ├── pages/           # Page components
-│   │   │   ├── Index.tsx    # Landing page
-│   │   │   ├── Login.tsx    # Login page
-│   │   │   ├── Signup.tsx   # Signup page
-│   │   │   ├── VendorRegistration.tsx # Vendor registration form
-│   │   │   ├── VendorDashboard.tsx # Comprehensive vendor dashboard
-│   │   │   └── CustomerDashboard.tsx # Customer dashboard
-│   │   ├── components/      # Reusable UI components (70+ components)
-│   │   │   ├── ui/          # Shadcn/ui components
-│   │   │   └── ...          # Custom components
-│   │   ├── contexts/        # React contexts for state management
-│   │   ├── hooks/           # Custom React hooks
-│   │   ├── services/        # API service functions
-│   │   ├── utils/           # Utility functions
-│   │   └── lib/             # Library configurations
-│   ├── public/              # Static assets
-│   └── package.json
-├── backend/                  # Node.js backend API
-│   ├── src/
-│   │   ├── controllers/     # Business logic
+│   │   ├── controllers/     # Route handlers
+│   │   ├── middleware/      # Express middleware
+│   │   ├── models/          # MongoDB models
 │   │   ├── routes/          # API routes
-│   │   ├── middleware/      # Authentication middleware
-│   │   └── models/          # Database models
-│   ├── prisma/              # Database schema and migrations
+│   │   ├── services/        # Business logic
+│   │   └── utils/           # Helper functions
 │   └── package.json
-├── README.md
-├── S3_INTEGRATION_GUIDE.md  # AWS S3 setup guide
-└── .gitignore
+├── frontend/                # React application
+│   ├── src/
+│   │   ├── components/      # React components
+│   │   ├── pages/           # Page components
+│   │   ├── contexts/        # React contexts
+│   │   ├── hooks/           # Custom hooks
+│   │   └── utils/           # Utility functions
+│   └── package.json
+└── README.md
 ```
 
-## 🔧 Setup Instructions
+## 🚀 Production Deployment
 
-### 1. Database Setup
-
-**Database Options:**
-The project supports both PostgreSQL (via Prisma) and MongoDB. Current setup uses MongoDB.
-
-**Prisma Schema (PostgreSQL):**
-- `Vendor` table: Stores vendor profile information (id, userId, fullName, phone, email, businessType, gstin)
-- `Store` table: Stores store details with vendor relationship (id, vendorId, name, address, phone, type, whatsappOptIn, workingHours)
-- `Bill` table: Stores bill information with S3 integration (id, storeId, vendorId, customerEmail, amount, filename, s3Key, metadata)
-
+### Build for Production
 **Database Migration:**
 ```bash
 cd backend

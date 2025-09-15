@@ -1,79 +1,134 @@
+
 import express from 'express';
-import vendorRoutes from './routes/vendorRoutes.js';
+import cors from 'cors';
+import dotenv from 'dotenv';
+import helmet from 'helmet';
+import rateLimit from 'express-rate-limit';
+import mongoose from 'mongoose';
+import connectDB from './config/database.js';
 import authRoutes from './routes/authRoutes.js';
+import vendorRoutes from './routes/vendorRoutes.js';
 import billRoutes from './routes/billRoutes.js';
 import dashboardRoutes from './routes/dashboardRoutes.js';
-import cors from 'cors';
-import mongoose from 'mongoose';
-import User from './models/user.js'
-import jwt from 'jsonwebtoken'
-import dotenv from 'dotenv'
+import { errorHandler, notFound } from './middleware/errorHandler.js';
+import logger from './utils/logger.js';
 
+// Load environment variables
 dotenv.config();
 
+// Connect to database
+connectDB();
+
 const app = express();
-const func = async()=>{ await mongoose.connect('mongodb+srv://sreethamjakkula09:mtjnya3lIBWMRw8c@backenddb.fu87ust.mongodb.net/billbox').then(()=>{
-  console.log('Connected to MongoDB');
-}).catch((err)=>{
-  console.log('Error connecting to MongoDB',err);
-})
-}
 
-func()
-app.use(cors({ origin: 'http://localhost:8080', credentials: true }));
-app.use(express.json());
+// Security middleware
+app.use(helmet());
 
-
-
-app.post('/api/register', async (req, res) => {
-  try {
-    console.log("from register api");
-    const { username, email, password, role } = req.body;
-    
-    const isExists = await User.findOne({ email });
-    if (isExists) {
-      return res.status(400).json({ error: 'User already exists' });
-    }
-
-    const newUser = await User.create({ username, email, password, role });
-    const token = jwt.sign({ id: newUser._id }, process.env.JWT_SECRET || 'Hello', { expiresIn: '1h' });
-
-    res.status(201).json({ message: 'User registered successfully', token, role: newUser.role });
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ error: 'Failed to register customer' });
+// Rate limiting
+const limiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 100, // limit each IP to 100 requests per windowMs
+  message: {
+    success: false,
+    error: 'Too many requests from this IP, please try again later.'
   }
 });
+app.use('/api/', limiter);
 
+// Additional rate limiting for auth endpoints
+const authLimiter = rateLimit({
+  windowMs: 5 * 60 * 1000, // 5 minutes
+  max: 10, // limit each IP to 10 auth requests per 5 minutes
+  message: {
+    success: false,
+    error: 'Too many authentication requests, please try again later.'
+  }
+});
+app.use('/api/auth/', authLimiter);
 
-app.post('/api/login',async(req,res)=>{
-  try{
-    console.log("from login api")
-    const {email,password}=req.body;
-    const user = await User.findOne({email:email});
-    if(!user){
-      return res.status(400).json({error:'User not found'});
-    }
+// Middleware
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+
+// CORS configuration - more explicit setup
+app.use(cors({
+  origin: function (origin, callback) {
+    // Allow requests with no origin (like mobile apps or curl requests)
+    if (!origin) return callback(null, true);
     
-    // Validate password
-    if(user.password !== password){
-      return res.status(400).json({error:'Invalid credentials'});
-    }
+    const allowedOrigins = [
+      'http://localhost:8080',
+      'http://localhost:8081', 
+      'http://localhost:8082',
+      'http://localhost:8083',
+      'http://localhost:3000',
+      'http://localhost:5173'
+    ];
     
-    const role = user.role;
-    const username = user.username;
-    const token = jwt.sign({id:user._id}, process.env.JWT_SECRET || 'Hello',{expiresIn:'1h'});
-    res.status(200).json({message:'Login successful',token,role,username});
-  }
-  catch(err){
-    console.error('Login error:', err);
-    res.status(500).json({error:'Login failed'})
-  }
-})
-//app.use('/api/customer', customerRoutes);
+    if (allowedOrigins.indexOf(origin) !== -1) {
+      callback(null, true);
+    } else {
+      logger.warn(`CORS blocked origin: ${origin}`);
+      callback(new Error('Not allowed by CORS'));
+    }
+  },
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
+  allowedHeaders: [
+    'Origin',
+    'X-Requested-With',
+    'Content-Type', 
+    'Accept',
+    'Authorization',
+    'Cache-Control',
+    'X-HTTP-Method-Override'
+  ],
+  exposedHeaders: ['Content-Length', 'X-Foo', 'X-Bar'],
+  preflightContinue: false,
+  optionsSuccessStatus: 200
+}));
+
+// Handle preflight requests explicitly
+app.options('*', cors());
+
+// Request logging middleware
+app.use((req, res, next) => {
+  logger.info(`${req.method} ${req.originalUrl}`, {
+    ip: req.ip,
+    userAgent: req.get('User-Agent')
+  });
+  next();
+});
+
+// Routes
+app.use('/api/auth', authRoutes);
 app.use('/api/vendor', vendorRoutes);
 app.use('/api/bills', billRoutes);
 app.use('/api/dashboard', dashboardRoutes);
-app.use('/auth', authRoutes);
+
+// Health check route
+app.get('/health', (req, res) => {
+  res.json({ 
+    success: true,
+    message: 'BillBox API is running!',
+    timestamp: new Date().toISOString(),
+    environment: process.env.NODE_ENV || 'development'
+  });
+});
+
+// Basic route
+app.get('/', (req, res) => {
+  res.json({ 
+    success: true,
+    message: 'BillBox API is running!',
+    version: '1.0.0'
+  });
+});
+
+// 404 handler
+app.use(notFound);
+
+// Error handling middleware
+app.use(errorHandler);
 
 export default app; 

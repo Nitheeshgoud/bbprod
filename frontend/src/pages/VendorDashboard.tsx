@@ -1,7 +1,8 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { Chart, registerables } from 'chart.js';
-import { useDashboardData } from '../hooks/useDashboardData.js';
+// TODO: Re-enable real API calls after backend integration
 import { useAuth } from '../contexts/AuthContext';
+import { mockDashboardData, mockSidebarData } from '../data/mockData.js';
 
 // Register Chart.js components
 Chart.register(...registerables);
@@ -287,13 +288,13 @@ const mockRecipientOptions = [
 
 const Sidebar = ({ activeSection, setActiveSection, handleLogout }) => {
   const menuItems = [
-    { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    { id: 'reports', label: 'Reports', icon: BarChart3 },
-    { id: 'stores', label: 'Stores', icon: StoreIcon },
-    { id: 'customers', label: 'Customers', icon: Users },
-    { id: 'campaigns', label: 'Campaigns', icon: Send },
-    { id: 'billing', label: 'Billing', icon: CreditCard },
-    { id: 'settings', label: 'Settings', icon: Settings }
+    { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, count: null },
+    { id: 'reports', label: 'Reports', icon: BarChart3, count: null },
+    { id: 'stores', label: 'Stores', icon: StoreIcon, count: mockStoreDetails.length },
+    { id: 'customers', label: 'Customers', icon: Users, count: mockDashboardData.stats.totalCustomers },
+    { id: 'campaigns', label: 'Campaigns', icon: Send, count: mockDashboardData.campaigns.length },
+    { id: 'billing', label: 'Billing', icon: CreditCard, count: null },
+    { id: 'settings', label: 'Settings', icon: Settings, count: null }
   ];
 
   return (
@@ -311,14 +312,21 @@ const Sidebar = ({ activeSection, setActiveSection, handleLogout }) => {
                   key={item.id}
                   onClick={() => setActiveSection(item.id)}
                   className={cn(
-                    "flex items-center p-3 w-full text-left rounded-lg transition-colors",
+                    "flex items-center justify-between p-3 w-full text-left rounded-lg transition-colors",
                     isActive 
                       ? "bg-gray-700 text-white" 
                       : "text-gray-400 hover:bg-gray-700 hover:text-white"
                   )}
                 >
-                  <Icon className="h-6 w-6" />
-                  <span className="ml-4 font-semibold">{item.label}</span>
+                  <div className="flex items-center">
+                    <Icon className="h-6 w-6" />
+                    <span className="ml-4 font-semibold">{item.label}</span>
+                  </div>
+                  {item.count && (
+                    <span className="bg-indigo-500 text-white text-xs px-2 py-1 rounded-full">
+                      {item.count}
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -893,14 +901,15 @@ const CampaignsSection = () => {
   // Handle final campaign submission
   const handleSubmitCampaign = () => {
     // Send campaign to selected recipients
-    console.log('Sending campaign:', {
-      name: campaignName,
-      recipients: selectedRecipients,
-      deliveryMethods: selectedDeliveryMethods,
-      content: campaignContent,
-      scheduled: isScheduledSend,
-      scheduledDateTime: scheduledDateTime
-    });
+    // TODO: Implement real campaign sending API
+    // console.log('Sending campaign:', {
+    //   name: campaignName,
+    //   recipients: selectedRecipients,
+    //   deliveryMethods: selectedDeliveryMethods,
+    //   content: campaignContent,
+    //   scheduled: isScheduledSend,
+    //   scheduledDateTime: scheduledDateTime
+    // });
     
     // Close modal first for better UX
     setShowCampaignModal(false);
@@ -933,11 +942,12 @@ const CampaignsSection = () => {
     if (!templateName.trim() || !campaignMessage.trim()) return;
     
     // Save campaign template for future use
-    console.log('Saving template:', {
-      name: templateName,
-      message: campaignMessage,
-      category: templateCategory,
-    });
+    // TODO: Implement real template saving API
+    // console.log('Saving template:', {
+    //   name: templateName,
+    //   message: campaignMessage,
+    //   category: templateCategory,
+    // });
     
     // Reset modal
     setShowSaveTemplateModal(false);
@@ -2418,7 +2428,8 @@ const SettingsSection = () => {
   // Handlers
   const handleSaveStoreInfo = () => {
     // Save store information
-    console.log('Saving store info:', storeInfo);
+    // TODO: Implement real store info saving API
+    // console.log('Saving store info:', storeInfo);
   };
 
   const handleTogglePreference = (key) => {
@@ -2844,7 +2855,24 @@ const SettingsSection = () => {
 export default function App() {
   const [activeSection, setActiveSection] = useState('dashboard');
   const { setToken, setRole, setUsername } = useAuth();
-  const dashboardData = useDashboardData();
+  
+  // TODO: Replace with real API calls after backend integration
+  const dashboardData = {
+    overview: {
+      totalCustomers: mockDashboardData.stats.totalCustomers,
+      repeatRate: 78.5,
+      avgTransactionValue: mockDashboardData.stats.avgOrderValue,
+      newCustomersThisMonth: 45
+    },
+    analytics: {
+      visits: [120, 150, 180, 130, 160, 200],
+      newVsReturning: [65, 35],
+      labels: mockDashboardData.salesData.labels
+    },
+    customers: mockDashboardData.customers,
+    loading: false,
+    setCustomerSearch: () => {} // Mock function
+  };
   
   // TODO: Replace with proper logout API call - POST /api/auth/logout
   // Security: Invalidate session on server, clear all auth tokens

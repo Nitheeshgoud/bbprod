@@ -4,9 +4,8 @@ const BillSchema = new mongoose.Schema({
   storeId: {
     type: String,
     required: true,
-    // Remove ref: 'Store' since Store model doesn't exist
-    // Store data is embedded in Vendor model
-  },
+    index: true
+  },  // Store data is embedded in Vendor model
   vendorId: {
     type: String,
     required: true,
@@ -68,8 +67,7 @@ const BillSchema = new mongoose.Schema({
   }
 }, { timestamps: true });
 
-// Indexes for better query performance
-BillSchema.index({ storeId: 1 });
+// Indexes for better query performance - removed duplicate storeId index
 BillSchema.index({ vendorId: 1 });
 BillSchema.index({ customerEmail: 1 });
 BillSchema.index({ createdAt: -1 });

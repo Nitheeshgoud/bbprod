@@ -40,13 +40,16 @@ api.interceptors.response.use(
   }
 );
 
-// Auth API
+// Auth API - OTP-based authentication
 export const authAPI = {
-  register: (data: { username: string; email: string; password: string; role: string }) =>
-    api.post('/api/register', data),
+  sendOTP: (data: { phoneNumber: string; purpose: 'login' | 'signup' }) =>
+    api.post('/auth/send-otp', data),
   
-  login: (data: { email: string; password: string }) =>
-    api.post('/api/login', data),
+  verifyOTP: (data: { phoneNumber: string; otp: string; purpose: 'login' | 'signup'; username?: string; role?: string }) =>
+    api.post('/auth/verify-otp', data),
+    
+  refreshToken: (data: { refreshToken: string }) =>
+    api.post('/auth/refresh', data),
 };
 
 // Vendor API
