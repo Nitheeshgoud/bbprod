@@ -15,7 +15,7 @@ async function sendMessage(to, body) {
   }
   
   const response = await axios({
-    url: `https://graph.facebook.com/v21.0/${PHONE_NUMBER_ID}/messages`,
+    url: `https://graph.facebook.com/v22.0/${PHONE_NUMBER_ID}/messages`,
     method: 'post',
     headers: {
       'Authorization': `Bearer ${WHATSAPP_ACCESS_TOKEN}`,
@@ -23,9 +23,13 @@ async function sendMessage(to, body) {
     },
     data: {
       messaging_product: 'whatsapp',
+      recipient_type: 'individual',
       to,
       type: 'text',
-      text: { body }
+      text: {
+        preview_url: false,
+        body
+      }
     }
   });
   return response.data;
@@ -348,6 +352,43 @@ router.post('/chat/:userId/send', async (req, res) => {
       error: 'Failed to send message',
       details: error.message
     });
+  }
+});
+
+// GET /customers - Get unique customers for a store from invoices
+router.get('/customers', async (req, res) => {
+  const { storeId } = req.query;
+  
+  if (!storeId) {
+    return res.status(400).json({ error: 'storeId is required' });
+  }
+  
+  try {
+    logger.info('Fetching customers for store from invoices', { storeId });
+    
+    // Use analytics service to get invoices for the store
+    const analyticsService = require('../services/analyticsService');
+    const invoices = await analyticsService.getInvoices(storeId);
+    
+    // Extract unique customer phone numbers from invoices
+    const customerPhones = new Set();
+    
+    invoices.forEach(invoice => {
+      if (invoice.customer_phone) {
+        customerPhones.add(invoice.customer_phone);
+      }
+    });
+    
+    // Convert to array of customer objects
+    const customers = Array.from(customerPhones).map(phone => ({
+      phone: phone
+    }));
+    
+    logger.info('Customers retrieved from invoices', { storeId, count: customers.length });
+    res.json(customers);
+  } catch (error) {
+    logger.error('Error fetching customers from invoices', { storeId, error: error.message });
+    res.status(500).json({ error: 'Failed to fetch customers' });
   }
 });
 

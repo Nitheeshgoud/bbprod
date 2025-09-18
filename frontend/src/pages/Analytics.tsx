@@ -54,6 +54,10 @@ interface KPIData {
   newCustomersThisMonth: number;
 }
 
+interface Customer {
+  phone: string;
+}
+
 const Analytics: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'invoices' | 'whatsapp'>('invoices');
   const [selectedStore, setSelectedStore] = useState<string>('');
@@ -81,6 +85,10 @@ const Analytics: React.FC = () => {
   // KPI state
   const [kpiData, setKpiData] = useState<KPIData | null>(null);
   const [kpiLoading, setKpiLoading] = useState(false);
+
+  // Customers state
+  const [customers, setCustomers] = useState<Customer[]>([]);
+  const [customersLoading, setCustomersLoading] = useState(false);
 
   // Load stores on component mount
   useEffect(() => {
@@ -223,6 +231,24 @@ const Analytics: React.FC = () => {
       loadKPIs();
     }
   }, [selectedStore]);
+
+  // Load customers for selected store
+  const loadCustomers = async () => {
+    if (!selectedStore) return;
+    
+    setCustomersLoading(true);
+    try {
+      const response = await fetch(`/api/whatsapp/customers?storeId=${selectedStore}`);
+      if (response.ok) {
+        const data = await response.json();
+        setCustomers(data);
+      }
+    } catch (error) {
+      console.error('Error fetching customers:', error);
+    } finally {
+      setCustomersLoading(false);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-gray-50 p-6">
@@ -405,6 +431,9 @@ const Analytics: React.FC = () => {
               <Button onClick={loadWhatsAppAnalytics} disabled={whatsappLoading} className="bg-purple-600 hover:bg-purple-700">
                 {whatsappLoading ? 'Loading...' : 'Load Analytics'}
               </Button>
+              <Button onClick={loadCustomers} disabled={customersLoading} className="bg-green-600 hover:bg-green-700">
+                {customersLoading ? 'Loading...' : 'Customers'}
+              </Button>
             </div>
 
             {/* Events Section */}
@@ -468,6 +497,45 @@ const Analytics: React.FC = () => {
                     </div>
                   ))
                 )}
+              </div>
+            </div>
+
+            {/* Customers Section */}
+            <div className="bg-white rounded-lg shadow p-6">
+              <h3 className="text-lg font-semibold mb-4">Customers ({customers.length})</h3>
+              <div className="overflow-x-auto">
+                <table className="min-w-full divide-y divide-gray-200">
+                  <thead className="bg-gray-50">
+                    <tr>
+                      <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Customer Phone</th>
+                      <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Chat</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-200">
+                    {customers.length === 0 ? (
+                      <tr>
+                        <td colSpan={2} className="px-4 py-8 text-center text-gray-500">
+                          No customers found. Click "Customers" to fetch data.
+                        </td>
+                      </tr>
+                    ) : (
+                      customers.map((customer, index) => (
+                        <tr key={customer.phone} className={index % 2 === 0 ? 'bg-white' : 'bg-gray-50'}>
+                          <td className="px-4 py-2 text-sm text-gray-900">{customer.phone}</td>
+                          <td className="px-4 py-2 text-sm">
+                            <button
+                              onClick={() => openChat(customer.phone)}
+                              className="text-blue-600 hover:text-blue-800 p-1 rounded"
+                              title="Open chat"
+                            >
+                              💬
+                            </button>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
               </div>
             </div>
 
