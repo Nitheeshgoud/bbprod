@@ -7,11 +7,18 @@ export default defineConfig(() => ({
   server: {
     host: "::",
     port: 8080,
+    proxy: {
+      '/api': {
+        target: 'http://localhost:5050',
+        changeOrigin: true,
+        secure: false,
+      },
+    },
   },
   build: {
     outDir: "dist",
     emptyOutDir: true,
-    minify: 'terser',
+    minify: 'terser' as const,
     rollupOptions: {
       output: {
         manualChunks: undefined,

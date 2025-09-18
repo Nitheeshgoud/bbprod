@@ -1,49 +1,15 @@
-// Global navbar with persistent Vendor ↔ Customer toggle
+// Global navbar for landing page
 import React from 'react';
-import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Sparkles, User, LogIn } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { useToast } from '@/hooks/use-toast';
+import { Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface GlobalNavbarProps {
-  variant?: 'vendor' | 'customer';
-  showAuth?: boolean;
   className?: string;
 }
 
-export function GlobalNavbar({ variant = 'vendor', showAuth = true, className }: GlobalNavbarProps) {
-  const navigate = useNavigate();
-  const location = useLocation();
-  const { toast } = useToast();
-  
-  // Get current role from localStorage or URL
-  const getCurrentRole = (): 'vendor' | 'customer' => {
-    const saved = localStorage.getItem('billbox-role');
-    if (saved === 'vendor' || saved === 'customer') return saved;
-    
-    if (location.pathname.startsWith('/customer')) return 'customer';
-    return 'vendor';
-  };
-
-  const [currentRole, setCurrentRole] = React.useState<'vendor' | 'customer'>(getCurrentRole);
-
-  const handleRoleToggle = (role: 'vendor' | 'customer') => {
-    if (role === 'customer') {
-      // Show coming soon toast instead of navigating
-      toast({
-        title: "Customer Experience Coming Soon",
-        description: "We're building something amazing for customers. Stay tuned!",
-        duration: 4000,
-      });
-      return;
-    }
-    
-    setCurrentRole(role);
-    localStorage.setItem('billbox-role', role);
-    navigate('/');
-  };
+export function GlobalNavbar({ className }: GlobalNavbarProps) {
 
   const navLinks = [
     { label: 'Home', href: '/' },
@@ -92,55 +58,11 @@ export function GlobalNavbar({ variant = 'vendor', showAuth = true, className }:
             ))}
           </div>
 
-          {/* Right Side */}
+          {/* Right Side - Contact Info */}
           <div className="flex items-center space-x-4">
-            {/* Role Toggle */}
-            <div className="flex items-center bg-white/5 rounded-xl p-1">
-              <button
-                onClick={() => handleRoleToggle('vendor')}
-                className={cn(
-                  "px-4 py-2 text-sm font-medium rounded-lg transition-all",
-                  currentRole === 'vendor'
-                    ? "bg-gradient-to-r from-cyan-400 to-purple-500 text-black"
-                    : "text-white/70 hover:text-white"
-                )}
-              >
-                Vendor
-              </button>
-              <button
-                onClick={() => handleRoleToggle('customer')}
-                className="px-4 py-2 text-sm font-medium rounded-lg transition-all text-white/70 hover:text-white"
-              >
-                Customer
-              </button>
+            <div className="text-sm text-white/70">
+              Get Started Today
             </div>
-
-            {/* Auth Buttons */}
-            {showAuth && (
-              <div className="flex items-center space-x-2">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  asChild
-                  className="text-white/70 hover:text-white hover:bg-white/10"
-                >
-                  <Link to="/login">
-                    <LogIn className="h-4 w-4 mr-2" />
-                    Login
-                  </Link>
-                </Button>
-                <Button
-                  size="sm"
-                  asChild
-                  className="bg-gradient-to-r from-cyan-400 to-purple-500 text-black hover:shadow-lg hover:shadow-cyan-400/25"
-                >
-                  <Link to="/signup">
-                    <User className="h-4 w-4 mr-2" />
-                    Sign up
-                  </Link>
-                </Button>
-              </div>
-            )}
           </div>
         </div>
       </div>

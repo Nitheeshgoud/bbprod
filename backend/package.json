@@ -1,31 +1,23 @@
 {
   "name": "billbox-backend",
-  "type": "module",
-  "main": "src/server.js",
+  "version": "1.0.0",
+  "description": "BillBox Analytics Backend",
+  "main": "server.js",
   "scripts": {
-    "dev": "nodemon src/server.js",
-    "start": "node src/server.js",
-    "prisma": "prisma"
+    "start": "node server.js",
+    "dev": "nodemon server.js"
   },
   "dependencies": {
-    "@aws-sdk/client-pinpoint": "^3.886.0",
-    "@aws-sdk/client-s3": "^3.862.0",
-    "@aws-sdk/s3-request-presigner": "^3.862.0",
-    "@prisma/client": "^6.13.0",
-    "axios": "^1.11.0",
+    "@aws-sdk/client-dynamodb": "^3.400.0",
+    "@aws-sdk/lib-dynamodb": "^3.400.0",
+    "axios": "^1.12.2",
     "cors": "^2.8.5",
-    "dotenv": "^17.2.1",
+    "dotenv": "^16.3.1",
     "express": "^4.18.2",
-    "express-rate-limit": "^8.1.0",
-    "helmet": "^8.1.0",
-    "jsonwebtoken": "^9.0.2",
-    "jwks-rsa": "^3.0.1",
-    "mongoose": "^8.17.0",
-    "twilio": "^5.9.0",
-    "winston": "^3.17.0"
+    "winston": "^3.17.0",
+    "winston-daily-rotate-file": "^4.7.1"
   },
   "devDependencies": {
-    "nodemon": "^2.0.22",
-    "prisma": "^6.13.0"
+    "nodemon": "^3.0.1"
   }
 }

@@ -1,5 +1,4 @@
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Mail, Phone, MapPin, Twitter, Linkedin, Github } from 'lucide-react';
 
 const Footer = () => {
@@ -70,10 +69,10 @@ const Footer = () => {
               Get the latest updates and insights delivered to your inbox.
             </p>
             <div className="space-y-3">
-              <Input 
+              <input 
                 type="email" 
                 placeholder="Enter your email" 
-                className="bg-white/10 border-white/20 text-white placeholder:text-white/50"
+                className="w-full px-3 py-2 bg-white/10 border border-white/20 rounded-md text-white placeholder:text-white/50 focus:outline-none focus:ring-2 focus:ring-cyan-400 focus:border-transparent"
               />
               <Button 
                 className="w-full bg-gradient-hero hover:opacity-90 transition-opacity"
