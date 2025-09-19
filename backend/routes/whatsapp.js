@@ -392,4 +392,124 @@ router.get('/customers', async (req, res) => {
   }
 });
 
+// GET /campaigns - Get recent campaigns for a store (per customer rows)
+router.get('/campaigns', async (req, res) => {
+  const { storeId } = req.query;
+  
+  if (!storeId) {
+    return res.status(400).json({ error: 'storeId is required' });
+  }
+  
+  try {
+    logger.info('Fetching campaigns for store', { storeId });
+    
+    // Get campaign events from event buffer
+    const events = EventBuffer.getEvents();
+    const campaignEvents = events.filter(event => event.type === 'campaign');
+    
+    // Transform events into per-customer campaign rows
+    const campaigns = campaignEvents.map(event => ({
+      campaignName: event.campaignName || 'Unknown Campaign',
+      customerPhone: event.recipient,
+      customerName: event.customerName || `Customer ${event.recipient}`,
+      sentDate: event.timestamp,
+      status: event.success !== false ? 'delivered' : 'failed'
+    }));
+    
+    // Sort by most recent first
+    campaigns.sort((a, b) => new Date(b.sentDate).getTime() - new Date(a.sentDate).getTime());
+    
+    logger.info('Campaigns retrieved', { storeId, count: campaigns.length });
+    res.json(campaigns);
+  } catch (error) {
+    logger.error('Error fetching campaigns', { storeId, error: error.message });
+    res.status(500).json({ error: 'Failed to fetch campaigns' });
+  }
+});
+
+// POST /campaigns/send - Send a campaign to customers
+router.post('/campaigns/send', async (req, res) => {
+  const { name, message, storeId, recipients } = req.body;
+  
+  if (!name || !message || !storeId || !recipients || !Array.isArray(recipients)) {
+    return res.status(400).json({ error: 'name, message, storeId, and recipients array are required' });
+  }
+  
+  try {
+    logger.info('Sending campaign', { name, storeId, recipientCount: recipients.length });
+    
+    if (recipients.length === 0) {
+      return res.status(400).json({ error: 'No recipients provided' });
+    }
+    
+    // Send messages to selected customers using proper WhatsApp API format
+    const results = [];
+    for (const recipient of recipients) {
+      try {
+        // Use the exact WhatsApp API format specified
+        const result = await sendMessage(recipient.phone, message);
+        
+        results.push({
+          phone: recipient.phone,
+          name: recipient.name,
+          success: true,
+          messageId: result.messages?.[0]?.id,
+          status: 'sent',
+          sentDate: new Date().toISOString()
+        });
+        
+        // Add event to buffer with campaign details
+        const event = {
+          id: result.messages?.[0]?.id || `campaign_${Date.now()}_${recipient.phone}`,
+          type: 'campaign',
+          text: message,
+          timestamp: new Date().toISOString(),
+          recipient: recipient.phone,
+          campaignName: name,
+          customerName: recipient.name
+        };
+        EventBuffer.addEvent(event);
+        
+      } catch (error) {
+        logger.error('Failed to send message to customer', { phone: recipient.phone, error: error.message });
+        results.push({
+          phone: recipient.phone,
+          name: recipient.name,
+          success: false,
+          status: 'failed',
+          error: error.message,
+          sentDate: new Date().toISOString()
+        });
+      }
+    }
+    
+    const successCount = results.filter(r => r.success).length;
+    const failureCount = results.filter(r => !r.success).length;
+    
+    logger.info('Campaign sent', { 
+      name, 
+      storeId, 
+      totalRecipients: recipients.length,
+      successCount,
+      failureCount
+    });
+    
+    res.json({
+      success: true,
+      campaignName: name,
+      totalRecipients: recipients.length,
+      successCount,
+      failureCount,
+      results
+    });
+    
+  } catch (error) {
+    logger.error('Error sending campaign', { name, storeId, error: error.message });
+    res.status(500).json({ 
+      error: 'Failed to send campaign',
+      details: error.message
+    });
+  }
+});
+
 module.exports = router;

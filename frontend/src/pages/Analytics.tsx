@@ -56,10 +56,12 @@ interface KPIData {
 
 interface Customer {
   phone: string;
+  name: string;
+  lastTransaction?: string;
 }
 
 const Analytics: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<'invoices' | 'whatsapp'>('invoices');
+  const [activeTab, setActiveTab] = useState<'invoices' | 'whatsapp' | 'campaigns'>('invoices');
   const [selectedStore, setSelectedStore] = useState<string>('');
   const [stores, setStores] = useState<Store[]>([]);
   const [invoices, setInvoices] = useState<Invoice[]>([]);
@@ -89,6 +91,15 @@ const Analytics: React.FC = () => {
   // Customers state
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [customersLoading, setCustomersLoading] = useState(false);
+
+  // Campaign state
+  const [campaignName, setCampaignName] = useState('');
+  const [campaignMessage, setCampaignMessage] = useState('');
+  const [recentCampaigns, setRecentCampaigns] = useState<any[]>([]);
+  const [campaignLoading, setCampaignLoading] = useState(false);
+  const [selectedRecipients, setSelectedRecipients] = useState<Customer[]>([]);
+  const [showRecipientsDropdown, setShowRecipientsDropdown] = useState(false);
+  const [allCustomers, setAllCustomers] = useState<Customer[]>([]);
 
   // Load authenticated store on component mount
   useEffect(() => {
@@ -228,6 +239,82 @@ const Analytics: React.FC = () => {
     }
   };
 
+  // Campaign functions
+  const loadRecentCampaigns = async () => {
+    if (!selectedStore) return;
+    
+    setCampaignLoading(true);
+    try {
+      const token = localStorage.getItem('bb_token');
+      const response = await fetch(`/api/whatsapp/campaigns?storeId=${selectedStore}`, {
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setRecentCampaigns(data);
+      }
+    } catch (error) {
+      console.error('Error fetching campaigns:', error);
+    } finally {
+      setCampaignLoading(false);
+    }
+  };
+
+  const sendCampaign = async () => {
+    if (!campaignName.trim() || !campaignMessage.trim() || !selectedStore || selectedRecipients.length === 0) return;
+    
+    setCampaignLoading(true);
+    try {
+      const token = localStorage.getItem('bb_token');
+      const response = await fetch('/api/whatsapp/campaigns/send', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          name: campaignName,
+          message: campaignMessage,
+          storeId: selectedStore,
+          recipients: selectedRecipients
+        })
+      });
+      
+      if (response.ok) {
+        setCampaignName('');
+        setCampaignMessage('');
+        setSelectedRecipients([]);
+        loadRecentCampaigns(); // Refresh the campaigns list
+      }
+    } catch (error) {
+      console.error('Error sending campaign:', error);
+    } finally {
+      setCampaignLoading(false);
+    }
+  };
+
+  const insertTemplate = (templateText: string) => {
+    setCampaignMessage(templateText);
+  };
+
+  const selectAllCustomers = () => {
+    setSelectedRecipients(allCustomers);
+    setShowRecipientsDropdown(false);
+  };
+
+  const toggleCustomerSelection = (customer: Customer) => {
+    setSelectedRecipients(prev => {
+      const isSelected = prev.some(c => c.phone === customer.phone);
+      if (isSelected) {
+        return prev.filter(c => c.phone !== customer.phone);
+      } else {
+        return [...prev, customer];
+      }
+    });
+  };
+
   const openChat = (userId: string) => {
     setSelectedUserId(userId);
     setChatDrawerOpen(true);
@@ -265,8 +352,16 @@ const Analytics: React.FC = () => {
   useEffect(() => {
     if (selectedStore) {
       loadKPIs();
+      loadInvoices();
+      loadWhatsAppEvents();
+      loadWhatsAppLogs();
+      loadWhatsAppAnalytics();
+      loadCustomers();
+      if (activeTab === 'campaigns') {
+        loadRecentCampaigns();
+      }
     }
-  }, [selectedStore]);
+  }, [selectedStore, activeTab]);
 
   // Load customers for selected store
   const loadCustomers = async () => {
@@ -275,7 +370,7 @@ const Analytics: React.FC = () => {
     setCustomersLoading(true);
     try {
       const token = localStorage.getItem('bb_token');
-      const response = await fetch(`/api/whatsapp/customers?storeId=${selectedStore}`, {
+      const response = await fetch(`/api/analytics/customers?storeId=${selectedStore}`, {
         headers: {
           'Authorization': `Bearer ${token}`
         }
@@ -283,6 +378,12 @@ const Analytics: React.FC = () => {
       if (response.ok) {
         const data = await response.json();
         setCustomers(data);
+        setAllCustomers(data);
+      } else {
+        console.error('Failed to fetch customers:', response.status, response.statusText);
+        if (response.status === 401) {
+          console.error('Authentication failed - check JWT token');
+        }
       }
     } catch (error) {
       console.error('Error fetching customers:', error);
@@ -353,6 +454,16 @@ const Analytics: React.FC = () => {
           >
             WhatsApp
           </button>
+          <button
+            onClick={() => setActiveTab('campaigns')}
+            className={`px-4 py-2 font-medium text-sm ${
+              activeTab === 'campaigns'
+                ? 'border-b-2 border-blue-500 text-blue-600'
+                : 'text-gray-500 hover:text-gray-700'
+            }`}
+          >
+            Campaigns
+          </button>
         </div>
 
         {activeTab === 'invoices' && (
@@ -364,33 +475,29 @@ const Analytics: React.FC = () => {
                 placeholder="Filter phone..."
                 value={filters.phone}
                 onChange={(e) => setFilters({...filters, phone: e.target.value})}
-                className="px-3 py-2 border border-gray-300 rounded-md bg-white text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white text-gray-900"
               />
-              
               <input
                 type="text"
-                placeholder="Filter invoice id..."
+                placeholder="Filter invoice ID..."
                 value={filters.invoiceId}
                 onChange={(e) => setFilters({...filters, invoiceId: e.target.value})}
-                className="px-3 py-2 border border-gray-300 rounded-md bg-white text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white text-gray-900"
               />
-              
               <input
                 type="text"
                 placeholder="Filter timestamp..."
                 value={filters.timestamp}
                 onChange={(e) => setFilters({...filters, timestamp: e.target.value})}
-                className="px-3 py-2 border border-gray-300 rounded-md bg-white text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white text-gray-900"
               />
-              
               <input
                 type="number"
                 placeholder="Min amount..."
                 value={filters.minAmount}
                 onChange={(e) => setFilters({...filters, minAmount: e.target.value})}
-                className="px-3 py-2 border border-gray-300 rounded-md bg-white text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white text-gray-900"
               />
-              
               <Button
                 onClick={clearFilters}
                 variant="outline"
@@ -643,14 +750,243 @@ const Analytics: React.FC = () => {
             </div>
           </div>
         )}
-      </div>
 
-      {/* Chat Drawer */}
-      <ChatDrawer
-        isOpen={chatDrawerOpen}
-        onClose={closeChat}
-        userId={selectedUserId}
-      />
+        {activeTab === 'campaigns' && (
+          <div className="space-y-6">
+            {/* Two-column layout */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {/* Left Column - Create Campaign */}
+              <div className="bg-white rounded-lg shadow p-6">
+                <h3 className="text-lg font-semibold mb-4">Create Campaign</h3>
+                <div className="space-y-4">
+                  {/* Campaign Name */}
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Campaign Name
+                    </label>
+                    <input
+                      type="text"
+                      value={campaignName}
+                      onChange={(e) => setCampaignName(e.target.value)}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white text-gray-900"
+                      placeholder="Enter campaign name"
+                    />
+                  </div>
+
+                  {/* Recipients */}
+                  <div className="relative">
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Send To
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setShowRecipientsDropdown(!showRecipientsDropdown)}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 text-left bg-white text-gray-900"
+                    >
+                      {selectedRecipients.length === 0 
+                        ? 'Select recipients...'
+                        : selectedRecipients.length === allCustomers.length
+                        ? `All Customers (${allCustomers.length})`
+                        : `${selectedRecipients.length} customers selected`
+                      }
+                    </button>
+                    
+                    {showRecipientsDropdown && (
+                      <div className="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-md shadow-lg max-h-60 overflow-y-auto">
+                        {customersLoading ? (
+                          <div className="p-4 text-center text-gray-500 bg-white">Loading customers...</div>
+                        ) : allCustomers.length === 0 ? (
+                          <div className="p-4 text-center text-gray-500 bg-white">No customers found</div>
+                        ) : (
+                          <>
+                            <div className="p-2 border-b border-gray-200">
+                              <button
+                                type="button"
+                                onClick={selectAllCustomers}
+                                className="w-full text-left px-2 py-1 text-sm text-blue-600 hover:bg-blue-50 rounded bg-white"
+                              >
+                                Select All Customers ({allCustomers.length})
+                              </button>
+                            </div>
+                            {allCustomers.map((customer) => (
+                              <div
+                                key={customer.phone}
+                                className="flex items-center p-2 hover:bg-gray-50 cursor-pointer"
+                                onClick={() => toggleCustomerSelection(customer)}
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={selectedRecipients.some(c => c.phone === customer.phone)}
+                                  onChange={() => toggleCustomerSelection(customer)}
+                                  className="mr-2"
+                                />
+                                <div className="flex-1">
+                                  <div className="text-sm font-medium text-gray-900">{customer.name}</div>
+                                  <div className="text-xs text-gray-500">{customer.phone}</div>
+                                </div>
+                              </div>
+                            ))}
+                          </>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Message */}
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Message
+                    </label>
+                    <textarea
+                      value={campaignMessage}
+                      onChange={(e) => setCampaignMessage(e.target.value)}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white text-gray-900"
+                      rows={4}
+                      placeholder="Enter your message"
+                      maxLength={1000}
+                    />
+                    <div className="flex justify-between items-center mt-1">
+                      <span className="text-sm text-gray-500">
+                        {campaignMessage.length}/1000
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Send Button */}
+                  <Button
+                    onClick={sendCampaign}
+                    disabled={!campaignName.trim() || !campaignMessage.trim() || selectedRecipients.length === 0 || campaignLoading}
+                    className="w-full"
+                  >
+                    {campaignLoading ? 'Sending...' : 'Send Campaign'}
+                  </Button>
+                </div>
+              </div>
+
+              {/* Right Column - Quick Templates */}
+              <div className="bg-white rounded-lg shadow p-6">
+                <h3 className="text-lg font-semibold mb-4">Quick Templates</h3>
+                <div className="space-y-3">
+                  {[
+                    {
+                      title: "Welcome Message",
+                      preview: "Welcome to our store! We're excited to serve you with quality products and excellent service.",
+                      text: "Welcome to our store! We're excited to serve you with quality products and excellent service. Feel free to reach out if you have any questions.",
+                      isDefault: true
+                    },
+                    {
+                      title: "Order Confirmation",
+                      preview: "Thank you for your order! Your order has been confirmed and will be processed shortly.",
+                      text: "Thank you for your order! Your order has been confirmed and will be processed shortly. You will receive updates on your order status."
+                    },
+                    {
+                      title: "Payment Reminder",
+                      preview: "This is a friendly reminder about your pending payment for invoice...",
+                      text: "This is a friendly reminder about your pending payment for invoice. Please make the payment at your earliest convenience to avoid any service interruption."
+                    },
+                    {
+                      title: "Special Offer",
+                      preview: "Don't miss out on our special offer! Get 20% off on selected items...",
+                      text: "Don't miss out on our special offer! Get 20% off on selected items this week. Visit our store or call us to avail this limited-time offer."
+                    },
+                    {
+                      title: "Service Update",
+                      preview: "We wanted to update you about our latest services and improvements...",
+                      text: "We wanted to update you about our latest services and improvements. We've enhanced our delivery system to serve you better. Thank you for your continued trust."
+                    }
+                  ].map((template, index) => (
+                    <div
+                      key={index}
+                      onClick={() => insertTemplate(template.text)}
+                      className={`p-3 border rounded-md hover:bg-gray-50 cursor-pointer transition-colors ${
+                        template.isDefault ? 'border-blue-300 bg-blue-50' : 'border-gray-200'
+                      }`}
+                    >
+                      <h4 className="font-medium text-sm text-gray-900 mb-1">
+                        {template.title}
+                        {template.isDefault && <span className="ml-2 text-xs text-blue-600">(Default)</span>}
+                      </h4>
+                      <p className="text-xs text-gray-600 line-clamp-2">{template.preview}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Recent Campaigns Table */}
+            <div className="bg-white rounded-lg shadow">
+              <div className="px-6 py-4 border-b border-gray-200">
+                <h3 className="text-lg font-semibold">Recent Campaigns</h3>
+              </div>
+              <div className="overflow-x-auto">
+                {campaignLoading ? (
+                  <div className="p-6 text-center">Loading campaigns...</div>
+                ) : recentCampaigns.length === 0 ? (
+                  <div className="p-6 text-center text-gray-500">No campaigns found</div>
+                ) : (
+                  <table className="min-w-full divide-y divide-gray-200">
+                    <thead className="bg-gray-50">
+                      <tr>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                          Campaign Name
+                        </th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                          Customer Phone
+                        </th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                          Customer Name
+                        </th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                          Sent Date
+                        </th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                          Status
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="bg-white divide-y divide-gray-200">
+                      {recentCampaigns.map((campaign, index) => (
+                        <tr key={index}>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                            {campaign.campaignName || 'Unnamed Campaign'}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                            {campaign.customerPhone}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                            {campaign.customerName}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                            {campaign.sentDate ? new Date(campaign.sentDate).toLocaleDateString() : 'N/A'}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
+                              campaign.status === 'delivered' 
+                                ? 'bg-green-100 text-green-800'
+                                : campaign.status === 'failed'
+                                ? 'bg-red-100 text-red-800'
+                                : 'bg-yellow-100 text-yellow-800'
+                            }`}>
+                              {campaign.status || 'Unknown'}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Chat Drawer */}
+        <ChatDrawer
+          isOpen={chatDrawerOpen}
+          onClose={closeChat}
+          userId={selectedUserId}
+        />
+      </div>
     </div>
   );
 };
