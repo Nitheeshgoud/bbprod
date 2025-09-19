@@ -6,6 +6,8 @@ require('dotenv').config();
 
 const analyticsRoutes = require('./routes/analytics');
 const whatsappRoutes = require('./routes/whatsapp');
+const authRoutes = require('./routes/auth');
+const authenticateToken = require('./middleware/auth');
 const { logger } = require('./config/logger');
 
 const app = express();
@@ -35,7 +37,11 @@ app.use(cors());
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true }));
 
+// Auth middleware (protects all /api/** routes except /api/auth/login)
+app.use(authenticateToken);
+
 // Routes
+app.use('/api/auth', authRoutes);
 app.use('/api/analytics', analyticsRoutes);
 app.use('/api/whatsapp', whatsappRoutes);
 

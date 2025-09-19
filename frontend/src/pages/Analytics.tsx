@@ -90,26 +90,37 @@ const Analytics: React.FC = () => {
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [customersLoading, setCustomersLoading] = useState(false);
 
-  // Load stores on component mount
+  // Load authenticated store on component mount
   useEffect(() => {
-    const fetchStores = async () => {
-      try {
-        const response = await fetch('/api/analytics/stores');
-        if (response.ok) {
-          const data = await response.json();
-          setStores(data);
-          if (data.length > 0) {
-            setSelectedStore(data[0].store_id);
+    const authenticatedStoreId = localStorage.getItem('bb_store_id');
+    
+    if (authenticatedStoreId) {
+      // Use authenticated store_id
+      setSelectedStore(authenticatedStoreId);
+      setStores([{ store_id: authenticatedStoreId, name: `Store ${authenticatedStoreId}` }]);
+      setLoadingStores(false);
+    } else {
+      // Fallback: fetch all stores if no auth
+      const fetchStores = async () => {
+        try {
+          const token = localStorage.getItem('bb_token');
+          const response = await fetch('/api/analytics/stores', {
+            headers: {
+              'Authorization': `Bearer ${token}`
+            }
+          });
+          if (response.ok) {
+            const data = await response.json();
+            setStores(data);
           }
+        } catch (error) {
+          console.error('Error fetching stores:', error);
+        } finally {
+          setLoadingStores(false);
         }
-      } catch (error) {
-        console.error('Error fetching stores:', error);
-      } finally {
-        setLoadingStores(false);
-      }
-    };
-
-    fetchStores();
+      };
+      fetchStores();
+    }
   }, []);
 
   // Load invoices for selected store
@@ -118,7 +129,12 @@ const Analytics: React.FC = () => {
     
     setLoading(true);
     try {
-      const response = await fetch(`/api/analytics/invoices?storeId=${selectedStore}`);
+      const token = localStorage.getItem('bb_token');
+      const response = await fetch(`/api/analytics/invoices?storeId=${selectedStore}`, {
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
       if (response.ok) {
         const data = await response.json();
         setInvoices(data);
@@ -155,7 +171,12 @@ const Analytics: React.FC = () => {
   const loadWhatsAppEvents = async () => {
     setWhatsappLoading(true);
     try {
-      const response = await fetch('/api/whatsapp/events?format=json');
+      const token = localStorage.getItem('bb_token');
+      const response = await fetch('/api/whatsapp/events?format=json', {
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
       if (response.ok) {
         const data = await response.json();
         setWhatsappEvents(data);
@@ -170,7 +191,12 @@ const Analytics: React.FC = () => {
   const loadWhatsAppLogs = async () => {
     setWhatsappLoading(true);
     try {
-      const response = await fetch('/api/whatsapp/logs?format=json');
+      const token = localStorage.getItem('bb_token');
+      const response = await fetch('/api/whatsapp/logs?format=json', {
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
       if (response.ok) {
         const data = await response.json();
         setWhatsappLogs(data);
@@ -185,7 +211,12 @@ const Analytics: React.FC = () => {
   const loadWhatsAppAnalytics = async () => {
     setWhatsappLoading(true);
     try {
-      const response = await fetch('/api/whatsapp/analytics?format=json');
+      const token = localStorage.getItem('bb_token');
+      const response = await fetch('/api/whatsapp/analytics?format=json', {
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
       if (response.ok) {
         const data = await response.json();
         setWhatsappAnalytics(data);
@@ -213,7 +244,12 @@ const Analytics: React.FC = () => {
     
     setKpiLoading(true);
     try {
-      const response = await fetch(`/api/analytics/kpis?storeId=${selectedStore}`);
+      const token = localStorage.getItem('bb_token');
+      const response = await fetch(`/api/analytics/kpis?storeId=${selectedStore}`, {
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
       if (response.ok) {
         const data = await response.json();
         setKpiData(data);
@@ -238,7 +274,12 @@ const Analytics: React.FC = () => {
     
     setCustomersLoading(true);
     try {
-      const response = await fetch(`/api/whatsapp/customers?storeId=${selectedStore}`);
+      const token = localStorage.getItem('bb_token');
+      const response = await fetch(`/api/whatsapp/customers?storeId=${selectedStore}`, {
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
       if (response.ok) {
         const data = await response.json();
         setCustomers(data);
@@ -263,8 +304,8 @@ const Analytics: React.FC = () => {
           <select
             value={selectedStore}
             onChange={(e) => setSelectedStore(e.target.value)}
-            disabled={loadingStores}
-            className="px-3 py-2 border border-gray-300 rounded-md bg-white text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            disabled={true}
+            className="px-3 py-2 border border-gray-300 rounded-md bg-gray-100 text-gray-900 cursor-not-allowed"
           >
             {loadingStores ? (
               <option>Loading stores...</option>

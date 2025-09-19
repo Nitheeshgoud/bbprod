@@ -41,7 +41,12 @@ const ChatDrawer: React.FC<ChatDrawerProps> = ({ isOpen, onClose, userId }) => {
     setLoading(true);
     setError('');
     try {
-      const response = await fetch(`/api/whatsapp/chat/${userId}`);
+      const token = localStorage.getItem('bb_token');
+      const response = await fetch(`/api/whatsapp/chat/${userId}`, {
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
       if (response.ok) {
         const data = await response.json();
         setMessages(data);
@@ -75,10 +80,12 @@ const ChatDrawer: React.FC<ChatDrawerProps> = ({ isOpen, onClose, userId }) => {
     setMessages(prev => [...prev, optimisticMessage]);
 
     try {
+      const token = localStorage.getItem('bb_token');
       const response = await fetch(`/api/whatsapp/chat/${userId}/send`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
         },
         body: JSON.stringify({ message: messageText }),
       });
