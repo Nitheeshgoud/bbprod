@@ -6,7 +6,7 @@ import KPICards from '@/components/KPICards';
 interface Invoice {
   customer_phone: string;
   invoice_id: string;
-  invoice_date: string;
+  invoice_timestamp: string;
   total_amount: number;
 }
 
@@ -162,7 +162,7 @@ const Analytics: React.FC = () => {
     return invoices.filter(invoice => {
       const phoneMatch = !filters.phone || invoice.customer_phone.includes(filters.phone);
       const invoiceIdMatch = !filters.invoiceId || invoice.invoice_id.includes(filters.invoiceId);
-      const timestampMatch = !filters.timestamp || invoice.invoice_date.includes(filters.timestamp);
+      const timestampMatch = !filters.timestamp || invoice.invoice_timestamp.includes(filters.timestamp);
       const amountMatch = !filters.minAmount || invoice.total_amount >= parseFloat(filters.minAmount);
       
       return phoneMatch && invoiceIdMatch && timestampMatch && amountMatch;
@@ -552,7 +552,7 @@ const Analytics: React.FC = () => {
                         {invoice.invoice_id}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                        {new Date(invoice.invoice_date).toLocaleString()}
+                        {new Date(invoice.invoice_timestamp).toLocaleString()}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                         ₹{invoice.total_amount.toLocaleString()}
