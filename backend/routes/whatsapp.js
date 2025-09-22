@@ -6,19 +6,16 @@ const whatsappService = require('../services/whatsappService');
 const EventBuffer = require('../services/eventBuffer');
 
 // Official WhatsApp Cloud API send message function
-async function sendMessage(to, body) {
-  const WHATSAPP_ACCESS_TOKEN = process.env.WHATSAPP_ACCESS_TOKEN;
-  const PHONE_NUMBER_ID = process.env.WHATSAPP_PHONE_NUMBER_ID;
-  
-  if (!WHATSAPP_ACCESS_TOKEN || !PHONE_NUMBER_ID) {
+async function sendMessage(to, body, whatsappApiUrl, accessToken) {
+  if (!accessToken || !whatsappApiUrl) {
     throw new Error('WhatsApp credentials not configured');
   }
   
   const response = await axios({
-    url: `https://graph.facebook.com/v22.0/${PHONE_NUMBER_ID}/messages`,
+    url: whatsappApiUrl,
     method: 'post',
     headers: {
-      'Authorization': `Bearer ${WHATSAPP_ACCESS_TOKEN}`,
+      'Authorization': `Bearer ${accessToken}`,
       'Content-Type': 'application/json'
     },
     data: {
@@ -324,8 +321,16 @@ router.post('/chat/:userId/send', async (req, res) => {
   try {
     logger.info('Sending message to user', { userId, message });
     
+    // Get WhatsApp config from request user context
+    const whatsappApiUrl = req.user.whatsapp_api_url;
+    const accessToken = req.user.access_token;
+    
+    if (!whatsappApiUrl || !accessToken) {
+      return res.status(400).json({ error: 'WhatsApp configuration not found' });
+    }
+    
     // Send message using official WhatsApp Cloud API format
-    const result = await sendMessage(userId, message.trim());
+    const result = await sendMessage(userId, message.trim(), whatsappApiUrl, accessToken);
     
     // Create event for sent message
     const event = {
@@ -446,8 +451,16 @@ router.post('/campaigns/send', async (req, res) => {
     const results = [];
     for (const recipient of recipients) {
       try {
+        // Get WhatsApp config from request user context
+        const whatsappApiUrl = req.user.whatsapp_api_url;
+        const accessToken = req.user.access_token;
+        
+        if (!whatsappApiUrl || !accessToken) {
+          throw new Error('WhatsApp configuration not found');
+        }
+        
         // Use the exact WhatsApp API format specified
-        const result = await sendMessage(recipient.phone, message);
+        const result = await sendMessage(recipient.phone, message, whatsappApiUrl, accessToken);
         
         results.push({
           phone: recipient.phone,

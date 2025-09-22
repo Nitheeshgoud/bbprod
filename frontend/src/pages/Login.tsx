@@ -36,9 +36,12 @@ const Login: React.FC = () => {
       const data = await response.json();
 
       if (response.ok) {
-        // Save token and store_id to localStorage
+        // Save token, store_id, and WhatsApp config to localStorage
         localStorage.setItem('bb_token', data.token);
         localStorage.setItem('bb_store_id', data.store_id);
+        localStorage.setItem('bb_franchise_id', data.franchise_id);
+        localStorage.setItem('bb_whatsapp_api_url', data.whatsapp_api_url);
+        localStorage.setItem('bb_access_token', data.access_token);
         
         // Redirect to analytics with store_id
         navigate(`/analytics?storeId=${data.store_id}`);

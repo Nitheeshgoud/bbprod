@@ -79,13 +79,13 @@ router.get('/customers', async (req, res) => {
           customerMap.set(normalizedPhone, {
             phone: normalizedPhone,
             name: invoice.customer_name || `Customer ${normalizedPhone}`,
-            lastTransaction: invoice.invoice_timestamp
+            lastTransaction: invoice.invoice_date
           });
         } else {
           // Update with latest transaction if newer
           const existing = customerMap.get(normalizedPhone);
-          if (new Date(invoice.invoice_timestamp) > new Date(existing.lastTransaction)) {
-            existing.lastTransaction = invoice.invoice_timestamp;
+          if (new Date(invoice.invoice_date) > new Date(existing.lastTransaction)) {
+            existing.lastTransaction = invoice.invoice_date;
             if (invoice.customer_name) {
               existing.name = invoice.customer_name;
             }

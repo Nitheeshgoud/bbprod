@@ -41,6 +41,18 @@ router.post('/login', async (req, res) => {
       return res.status(401).json({ error: 'Invalid credentials' });
     }
 
+    // Fetch WhatsApp configuration for the store
+    const whatsappConfig = result.Item;
+    const whatsapp_api_url = whatsappConfig.whatsapp_api_url;
+    const access_token = whatsappConfig.access_token;
+
+    if (!whatsapp_api_url || !access_token) {
+      logger.warn('Missing WhatsApp configuration for store', { franchise_id, store_id });
+      return res.status(400).json({ 
+        error: 'WhatsApp configuration not found for this store' 
+      });
+    }
+
     // Generate JWT token
     const token = jwt.sign(
       { 
@@ -57,7 +69,9 @@ router.post('/login', async (req, res) => {
     res.json({
       token,
       store_id,
-      franchise_id
+      franchise_id,
+      whatsapp_api_url,
+      access_token
     });
 
   } catch (error) {

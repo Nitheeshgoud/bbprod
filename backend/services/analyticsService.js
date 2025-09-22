@@ -34,7 +34,7 @@ class AnalyticsService {
         // Get all invoices
         command = new ScanCommand({
           TableName: TABLE_NAME,
-          ProjectionExpression: 'customer_phone, invoice_id, invoice_timestamp, total_amount'
+          ProjectionExpression: 'customer_phone, invoice_id, invoice_date, total_amount'
         });
       } else {
         // Get invoices for specific store
@@ -44,7 +44,7 @@ class AnalyticsService {
           ExpressionAttributeValues: {
             ':storeId': storeId
           },
-          ProjectionExpression: 'customer_phone, invoice_id, invoice_timestamp, total_amount'
+          ProjectionExpression: 'customer_phone, invoice_id, invoice_date, total_amount'
         });
       }
       
@@ -54,7 +54,7 @@ class AnalyticsService {
       return result.Items.map(item => ({
         customer_phone: item.customer_phone || 'N/A',
         invoice_id: item.invoice_id,
-        invoice_timestamp: item.invoice_timestamp,
+        invoice_date: item.invoice_date,
         total_amount: parseFloat(item.total_amount) || 0
       }));
     } catch (error) {
@@ -71,7 +71,7 @@ class AnalyticsService {
       if (storeId === 'ALL') {
         command = new ScanCommand({
           TableName: TABLE_NAME,
-          ProjectionExpression: 'customer_phone, invoice_timestamp, total_amount'
+          ProjectionExpression: 'customer_phone, invoice_date, total_amount'
         });
       } else {
         command = new ScanCommand({
@@ -80,14 +80,14 @@ class AnalyticsService {
           ExpressionAttributeValues: {
             ':storeId': storeId
           },
-          ProjectionExpression: 'customer_phone, invoice_timestamp, total_amount'
+          ProjectionExpression: 'customer_phone, invoice_date, total_amount'
         });
       }
       
       const result = await docClient.send(command);
       const invoices = result.Items.map(item => ({
         customer_phone: item.customer_phone || 'N/A',
-        invoice_timestamp: item.invoice_timestamp,
+        invoice_date: item.invoice_date,
         total_amount: parseFloat(item.total_amount) || 0
       }));
 
@@ -95,7 +95,7 @@ class AnalyticsService {
       let filteredInvoices = invoices;
       if (fromDate || toDate) {
         filteredInvoices = invoices.filter(invoice => {
-          const invoiceDate = new Date(invoice.invoice_timestamp);
+          const invoiceDate = new Date(invoice.invoice_date);
           if (fromDate && invoiceDate < new Date(fromDate)) return false;
           if (toDate && invoiceDate > new Date(toDate)) return false;
           return true;
@@ -121,13 +121,13 @@ class AnalyticsService {
       const currentMonth = new Date();
       const startOfMonth = new Date(currentMonth.getFullYear(), currentMonth.getMonth(), 1);
       const thisMonthInvoices = filteredInvoices.filter(inv => 
-        new Date(inv.invoice_timestamp) >= startOfMonth
+        new Date(inv.invoice_date) >= startOfMonth
       );
       const thisMonthCustomers = new Set(thisMonthInvoices.map(inv => inv.customer_phone));
       
       // Find customers who had no invoices before this month
       const beforeThisMonth = filteredInvoices.filter(inv => 
-        new Date(inv.invoice_timestamp) < startOfMonth
+        new Date(inv.invoice_date) < startOfMonth
       );
       const existingCustomers = new Set(beforeThisMonth.map(inv => inv.customer_phone));
       const newCustomersThisMonth = Array.from(thisMonthCustomers).filter(
