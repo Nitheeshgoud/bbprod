@@ -51,6 +51,27 @@ const DashboardPreview = () => {
           <p className="text-xl text-gray-300 max-w-3xl mx-auto">
             Get a complete view of your business with real-time analytics, customer insights, and campaign performance.
           </p>
+
+          {/* 3D Command Center Visual */}
+          <div className={`mt-12 relative transition-all duration-1000 ${isVisible ? 'opacity-100 scale-100' : 'opacity-0 scale-95'}`}>
+            <div className="relative max-w-4xl mx-auto">
+              <img 
+                src="/images/command-center-3d.svg" 
+                alt="3D Command Center Dashboard"
+                className="w-full h-auto rounded-2xl"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent rounded-2xl" />
+              
+              {/* Floating Elements */}
+              <div className="absolute top-4 right-4 bg-gradient-to-r from-green-500/20 to-emerald-500/20 backdrop-blur-sm rounded-lg px-3 py-2 border border-green-500/30">
+                <span className="text-green-300 text-sm font-medium">Live Data</span>
+              </div>
+              
+              <div className="absolute bottom-4 left-4 bg-gradient-to-r from-blue-500/20 to-purple-500/20 backdrop-blur-sm rounded-lg px-3 py-2 border border-blue-500/30">
+                <span className="text-blue-300 text-sm font-medium">Real-time Analytics</span>
+              </div>
+            </div>
+          </div>
         </div>
 
         {/* Dashboard Container */}

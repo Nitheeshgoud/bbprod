@@ -2,11 +2,36 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import ChatDrawer from '@/components/ChatDrawer';
 import KPICards from '@/components/KPICards';
+import {
+  Chart as ChartJS,
+  CategoryScale,
+  LinearScale,
+  PointElement,
+  LineElement,
+  BarElement,
+  Title,
+  Tooltip,
+  Legend,
+  ArcElement,
+} from 'chart.js';
+import { Line, Doughnut } from 'react-chartjs-2';
+
+ChartJS.register(
+  CategoryScale,
+  LinearScale,
+  PointElement,
+  LineElement,
+  BarElement,
+  Title,
+  Tooltip,
+  Legend,
+  ArcElement
+);
 
 interface Invoice {
   customer_phone: string;
   invoice_id: string;
-  invoice_timestamp: string;
+  invoice_date: string;
   total_amount: number;
 }
 
@@ -101,6 +126,11 @@ const Analytics: React.FC = () => {
   const [showRecipientsDropdown, setShowRecipientsDropdown] = useState(false);
   const [allCustomers, setAllCustomers] = useState<Customer[]>([]);
 
+  // Chart data state
+  const [visitsData, setVisitsData] = useState<any>(null);
+  const [customerTypeData, setCustomerTypeData] = useState<any>(null);
+  const [chartsLoading, setChartsLoading] = useState(false);
+
   // Load authenticated store on component mount
   useEffect(() => {
     const authenticatedStoreId = localStorage.getItem('bb_store_id');
@@ -162,7 +192,7 @@ const Analytics: React.FC = () => {
     return invoices.filter(invoice => {
       const phoneMatch = !filters.phone || invoice.customer_phone.includes(filters.phone);
       const invoiceIdMatch = !filters.invoiceId || invoice.invoice_id.includes(filters.invoiceId);
-      const timestampMatch = !filters.timestamp || invoice.invoice_timestamp.includes(filters.timestamp);
+      const timestampMatch = !filters.timestamp || invoice.invoice_date.includes(filters.timestamp);
       const amountMatch = !filters.minAmount || invoice.total_amount >= parseFloat(filters.minAmount);
       
       return phoneMatch && invoiceIdMatch && timestampMatch && amountMatch;
@@ -246,7 +276,7 @@ const Analytics: React.FC = () => {
     setCampaignLoading(true);
     try {
       const token = localStorage.getItem('bb_token');
-      const response = await fetch(`/api/whatsapp/campaigns?storeId=${selectedStore}`, {
+      const response = await fetch(`/api/analytics/campaign-history?storeId=${selectedStore}`, {
         headers: {
           'Authorization': `Bearer ${token}`
         }
@@ -254,6 +284,11 @@ const Analytics: React.FC = () => {
       if (response.ok) {
         const data = await response.json();
         setRecentCampaigns(data);
+      } else {
+        console.error('Failed to fetch campaign history:', response.status, response.statusText);
+        if (response.status === 401) {
+          console.error('Authentication failed - check JWT token');
+        }
       }
     } catch (error) {
       console.error('Error fetching campaigns:', error);
@@ -357,6 +392,7 @@ const Analytics: React.FC = () => {
       loadWhatsAppLogs();
       loadWhatsAppAnalytics();
       loadCustomers();
+      loadChartsData();
       if (activeTab === 'campaigns') {
         loadRecentCampaigns();
       }
@@ -392,6 +428,71 @@ const Analytics: React.FC = () => {
     }
   };
 
+  // Load charts data
+  const loadChartsData = async () => {
+    if (!selectedStore) return;
+    
+    setChartsLoading(true);
+    try {
+      const token = localStorage.getItem('bb_token');
+      
+      // Load visits over time data
+      const visitsResponse = await fetch(`/api/analytics/visits-over-time?storeId=${selectedStore}`, {
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+      
+      if (visitsResponse.ok) {
+        const visitsData = await visitsResponse.json();
+        setVisitsData({
+          labels: visitsData.months || [],
+          datasets: [
+            {
+              label: 'Visits',
+              data: visitsData.visits || [],
+              borderColor: 'rgb(59, 130, 246)',
+              backgroundColor: 'rgba(59, 130, 246, 0.1)',
+              tension: 0.1,
+            },
+          ],
+        });
+      }
+      
+      // Load new vs returning customers data
+      const customerTypeResponse = await fetch(`/api/analytics/customer-types?storeId=${selectedStore}`, {
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+      
+      if (customerTypeResponse.ok) {
+        const customerTypeData = await customerTypeResponse.json();
+        setCustomerTypeData({
+          labels: ['New Customers', 'Returning Customers'],
+          datasets: [
+            {
+              data: [customerTypeData.newCustomers || 0, customerTypeData.returningCustomers || 0],
+              backgroundColor: [
+                'rgba(34, 197, 94, 0.8)',
+                'rgba(59, 130, 246, 0.8)',
+              ],
+              borderColor: [
+                'rgb(34, 197, 94)',
+                'rgb(59, 130, 246)',
+              ],
+              borderWidth: 1,
+            },
+          ],
+        });
+      }
+    } catch (error) {
+      console.error('Error fetching charts data:', error);
+    } finally {
+      setChartsLoading(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-gray-50 p-6">
       <div className="max-w-7xl mx-auto">
@@ -399,6 +500,72 @@ const Analytics: React.FC = () => {
         
         {/* KPI Cards */}
         <KPICards data={kpiData} loading={kpiLoading} />
+        
+        {/* Charts Section */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+          {/* Visits Over Time Chart */}
+          <div className="bg-white rounded-lg shadow p-6">
+            <h3 className="text-lg font-semibold text-gray-900 mb-4">Visits Over Time</h3>
+            {chartsLoading ? (
+              <div className="flex items-center justify-center h-64">
+                <div className="text-gray-500">Loading chart data...</div>
+              </div>
+            ) : visitsData ? (
+              <div className="h-64">
+                <Line 
+                  data={visitsData} 
+                  options={{
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                      legend: {
+                        position: 'top' as const,
+                      },
+                    },
+                    scales: {
+                      y: {
+                        beginAtZero: true,
+                      },
+                    },
+                  }}
+                />
+              </div>
+            ) : (
+              <div className="flex items-center justify-center h-64">
+                <div className="text-gray-500">No data available</div>
+              </div>
+            )}
+          </div>
+          
+          {/* New vs Returning Customers Chart */}
+          <div className="bg-white rounded-lg shadow p-6">
+            <h3 className="text-lg font-semibold text-gray-900 mb-4">New vs Returning Customers</h3>
+            {chartsLoading ? (
+              <div className="flex items-center justify-center h-64">
+                <div className="text-gray-500">Loading chart data...</div>
+              </div>
+            ) : customerTypeData ? (
+              <div className="h-64">
+                <Doughnut 
+                  data={customerTypeData} 
+                  options={{
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                      legend: {
+                        position: 'bottom' as const,
+                      },
+                    },
+                  }}
+                />
+              </div>
+            ) : (
+              <div className="flex items-center justify-center h-64">
+                <div className="text-gray-500">No data available</div>
+              </div>
+            )}
+          </div>
+        </div>
         
         {/* Top row: Store dropdown, Load button, Showing count */}
         <div className="flex items-center gap-4 mb-6">
@@ -552,7 +719,7 @@ const Analytics: React.FC = () => {
                         {invoice.invoice_id}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                        {new Date(invoice.invoice_timestamp).toLocaleString()}
+                        {invoice.invoice_date || 'No Date'}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                         ₹{invoice.total_amount.toLocaleString()}

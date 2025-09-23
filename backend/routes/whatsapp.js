@@ -4,21 +4,19 @@ const router = express.Router();
 const { logger, getLogBuffer } = require('../config/logger');
 const whatsappService = require('../services/whatsappService');
 const EventBuffer = require('../services/eventBuffer');
+const analyticsService = require('../services/analyticsService');
 
 // Official WhatsApp Cloud API send message function
-async function sendMessage(to, body) {
-  const WHATSAPP_ACCESS_TOKEN = process.env.WHATSAPP_ACCESS_TOKEN;
-  const PHONE_NUMBER_ID = process.env.WHATSAPP_PHONE_NUMBER_ID;
-  
-  if (!WHATSAPP_ACCESS_TOKEN || !PHONE_NUMBER_ID) {
+async function sendMessage(to, body, whatsappApiUrl, accessToken) {
+  if (!accessToken || !whatsappApiUrl) {
     throw new Error('WhatsApp credentials not configured');
   }
   
   const response = await axios({
-    url: `https://graph.facebook.com/v22.0/${PHONE_NUMBER_ID}/messages`,
+    url: whatsappApiUrl,
     method: 'post',
     headers: {
-      'Authorization': `Bearer ${WHATSAPP_ACCESS_TOKEN}`,
+      'Authorization': `Bearer ${accessToken}`,
       'Content-Type': 'application/json'
     },
     data: {
@@ -324,8 +322,16 @@ router.post('/chat/:userId/send', async (req, res) => {
   try {
     logger.info('Sending message to user', { userId, message });
     
+    // Get WhatsApp config from request user context
+    const whatsappApiUrl = req.user.whatsapp_api_url;
+    const accessToken = req.user.access_token;
+    
+    if (!whatsappApiUrl || !accessToken) {
+      return res.status(400).json({ error: 'WhatsApp configuration not found' });
+    }
+    
     // Send message using official WhatsApp Cloud API format
-    const result = await sendMessage(userId, message.trim());
+    const result = await sendMessage(userId, message.trim(), whatsappApiUrl, accessToken);
     
     // Create event for sent message
     const event = {
@@ -446,8 +452,18 @@ router.post('/campaigns/send', async (req, res) => {
     const results = [];
     for (const recipient of recipients) {
       try {
+        // Get WhatsApp config from request user context
+        const whatsappApiUrl = req.user.whatsapp_api_url;
+        const accessToken = req.user.access_token;
+        
+        if (!whatsappApiUrl || !accessToken) {
+          throw new Error('WhatsApp configuration not found');
+        }
+        
         // Use the exact WhatsApp API format specified
-        const result = await sendMessage(recipient.phone, message);
+        const result = await sendMessage(recipient.phone, message, whatsappApiUrl, accessToken);
+        
+        const sentAt = new Date().toISOString();
         
         results.push({
           phone: recipient.phone,
@@ -455,7 +471,17 @@ router.post('/campaigns/send', async (req, res) => {
           success: true,
           messageId: result.messages?.[0]?.id,
           status: 'sent',
-          sentDate: new Date().toISOString()
+          sentDate: sentAt
+        });
+        
+        // Insert campaign detail into campaignDetailsStore table
+        await analyticsService.insertCampaignDetail({
+          store_id: storeId,
+          sent_at: sentAt,
+          campaign_name: name,
+          customer_phone: recipient.phone,
+          customer_name: recipient.name,
+          status: 'delivered'
         });
         
         // Add event to buffer with campaign details
@@ -463,7 +489,7 @@ router.post('/campaigns/send', async (req, res) => {
           id: result.messages?.[0]?.id || `campaign_${Date.now()}_${recipient.phone}`,
           type: 'campaign',
           text: message,
-          timestamp: new Date().toISOString(),
+          timestamp: sentAt,
           recipient: recipient.phone,
           campaignName: name,
           customerName: recipient.name
@@ -472,14 +498,30 @@ router.post('/campaigns/send', async (req, res) => {
         
       } catch (error) {
         logger.error('Failed to send message to customer', { phone: recipient.phone, error: error.message });
+        const sentAt = new Date().toISOString();
+        
         results.push({
           phone: recipient.phone,
           name: recipient.name,
           success: false,
           status: 'failed',
           error: error.message,
-          sentDate: new Date().toISOString()
+          sentDate: sentAt
         });
+        
+        // Insert failed campaign detail into campaignDetailsStore table
+        try {
+          await analyticsService.insertCampaignDetail({
+            store_id: storeId,
+            sent_at: sentAt,
+            campaign_name: name,
+            customer_phone: recipient.phone,
+            customer_name: recipient.name,
+            status: 'failed'
+          });
+        } catch (dbError) {
+          logger.error('Failed to insert campaign detail to DB', { phone: recipient.phone, error: dbError.message });
+        }
       }
     }
     

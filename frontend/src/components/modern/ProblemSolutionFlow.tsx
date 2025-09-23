@@ -51,28 +51,43 @@ const ProblemSolutionFlow = () => {
             </div>
             
             <div className="grid md:grid-cols-3 gap-8">
-              <div className="bg-gradient-to-br from-red-500/5 to-orange-500/5 rounded-2xl p-6 border border-red-500/10">
-                <div className="w-12 h-12 bg-red-500/20 rounded-lg flex items-center justify-center mb-4">
-                  <FileText className="w-6 h-6 text-red-400" />
+              <div className="bg-gradient-to-br from-red-500/5 to-orange-500/5 rounded-2xl p-6 border border-red-500/10 relative overflow-hidden">
+                <div className="absolute inset-0 flex items-center justify-center opacity-20">
+                  <img src="/images/problem-paper-bills.svg" alt="Messy paper bills" className="w-full h-full object-cover" />
                 </div>
-                <h3 className="text-white font-semibold mb-2">Paper Bills</h3>
-                <p className="text-gray-400 text-sm">Customers lose receipts, no digital record, zero engagement after purchase</p>
+                <div className="relative z-10">
+                  <div className="w-12 h-12 bg-red-500/20 rounded-lg flex items-center justify-center mb-4">
+                    <FileText className="w-6 h-6 text-red-400" />
+                  </div>
+                  <h3 className="text-white font-semibold mb-2">Paper Bills</h3>
+                  <p className="text-gray-400 text-sm">Customers lose receipts, no digital record, zero engagement after purchase</p>
+                </div>
               </div>
               
-              <div className="bg-gradient-to-br from-red-500/5 to-orange-500/5 rounded-2xl p-6 border border-red-500/10">
-                <div className="w-12 h-12 bg-red-500/20 rounded-lg flex items-center justify-center mb-4">
-                  <BarChart3 className="w-6 h-6 text-red-400" />
+              <div className="bg-gradient-to-br from-red-500/5 to-orange-500/5 rounded-2xl p-6 border border-red-500/10 relative overflow-hidden">
+                <div className="absolute inset-0 flex items-center justify-center opacity-20">
+                  <img src="/images/problem-no-insights.svg" alt="Empty analytics dashboard" className="w-full h-full object-cover" />
                 </div>
-                <h3 className="text-white font-semibold mb-2">No Insights</h3>
-                <p className="text-gray-400 text-sm">Zero customer data, no analytics, impossible to track repeat customers</p>
+                <div className="relative z-10">
+                  <div className="w-12 h-12 bg-red-500/20 rounded-lg flex items-center justify-center mb-4">
+                    <BarChart3 className="w-6 h-6 text-red-400" />
+                  </div>
+                  <h3 className="text-white font-semibold mb-2">No Insights</h3>
+                  <p className="text-gray-400 text-sm">Zero customer data, no analytics, impossible to track repeat customers</p>
+                </div>
               </div>
               
-              <div className="bg-gradient-to-br from-red-500/5 to-orange-500/5 rounded-2xl p-6 border border-red-500/10">
-                <div className="w-12 h-12 bg-red-500/20 rounded-lg flex items-center justify-center mb-4">
-                  <Smartphone className="w-6 h-6 text-red-400" />
+              <div className="bg-gradient-to-br from-red-500/5 to-orange-500/5 rounded-2xl p-6 border border-red-500/10 relative overflow-hidden">
+                <div className="absolute inset-0 flex items-center justify-center opacity-20">
+                  <img src="/images/problem-lost-customers.svg" alt="Empty store with no customers" className="w-full h-full object-cover" />
                 </div>
-                <h3 className="text-white font-semibold mb-2">Lost Customers</h3>
-                <p className="text-gray-400 text-sm">No way to re-engage, send offers, or build lasting relationships</p>
+                <div className="relative z-10">
+                  <div className="w-12 h-12 bg-red-500/20 rounded-lg flex items-center justify-center mb-4">
+                    <Smartphone className="w-6 h-6 text-red-400" />
+                  </div>
+                  <h3 className="text-white font-semibold mb-2">Lost Customers</h3>
+                  <p className="text-gray-400 text-sm">No way to re-engage, send offers, or build lasting relationships</p>
+                </div>
               </div>
             </div>
           </div>
@@ -94,31 +109,46 @@ const ProblemSolutionFlow = () => {
             </div>
             
             <div className="grid md:grid-cols-3 gap-8">
-              <div className="bg-gradient-to-br from-blue-500/10 to-purple-500/10 rounded-2xl p-6 border border-blue-500/20 hover:border-blue-500/40 transition-all duration-300 group">
-                <div className="w-12 h-12 bg-blue-500/20 rounded-lg flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
-                  <Smartphone className="w-6 h-6 text-blue-400" />
+              <div className="bg-gradient-to-br from-blue-500/10 to-purple-500/10 rounded-2xl p-6 border border-blue-500/20 hover:border-blue-500/40 transition-all duration-300 group relative overflow-hidden">
+                <div className="absolute inset-0 flex items-center justify-center opacity-15">
+                  <img src="/images/solution-whatsapp-ebills.svg" alt="WhatsApp e-bill delivery" className="w-full h-full object-cover" />
                 </div>
-                <h3 className="text-white font-semibold mb-2">Digital E-Bills</h3>
-                <p className="text-gray-300 text-sm">Instant WhatsApp delivery, permanent digital records, enhanced customer experience</p>
-                <div className="mt-4 text-xs text-blue-400 font-medium">+95% Customer Satisfaction</div>
+                <div className="relative z-10">
+                  <div className="w-12 h-12 bg-blue-500/20 rounded-lg flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                    <Smartphone className="w-6 h-6 text-blue-400" />
+                  </div>
+                  <h3 className="text-white font-semibold mb-2">Digital E-Bills</h3>
+                  <p className="text-gray-300 text-sm">Instant WhatsApp delivery, permanent digital records, enhanced customer experience</p>
+                  <div className="mt-4 text-xs text-blue-400 font-medium">+95% Customer Satisfaction</div>
+                </div>
               </div>
               
-              <div className="bg-gradient-to-br from-purple-500/10 to-pink-500/10 rounded-2xl p-6 border border-purple-500/20 hover:border-purple-500/40 transition-all duration-300 group">
-                <div className="w-12 h-12 bg-purple-500/20 rounded-lg flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
-                  <BarChart3 className="w-6 h-6 text-purple-400" />
+              <div className="bg-gradient-to-br from-purple-500/10 to-pink-500/10 rounded-2xl p-6 border border-purple-500/20 hover:border-purple-500/40 transition-all duration-300 group relative overflow-hidden">
+                <div className="absolute inset-0 flex items-center justify-center opacity-15">
+                  <img src="/images/solution-analytics-dashboard.svg" alt="Real-time analytics dashboard" className="w-full h-full object-cover" />
                 </div>
-                <h3 className="text-white font-semibold mb-2">Real-Time Analytics</h3>
-                <p className="text-gray-300 text-sm">Customer insights, purchase patterns, revenue tracking, growth metrics</p>
-                <div className="mt-4 text-xs text-purple-400 font-medium">+300% Data Visibility</div>
+                <div className="relative z-10">
+                  <div className="w-12 h-12 bg-purple-500/20 rounded-lg flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                    <BarChart3 className="w-6 h-6 text-purple-400" />
+                  </div>
+                  <h3 className="text-white font-semibold mb-2">Real-Time Analytics</h3>
+                  <p className="text-gray-300 text-sm">Customer insights, purchase patterns, revenue tracking, growth metrics</p>
+                  <div className="mt-4 text-xs text-purple-400 font-medium">+300% Data Visibility</div>
+                </div>
               </div>
               
-              <div className="bg-gradient-to-br from-green-500/10 to-emerald-500/10 rounded-2xl p-6 border border-green-500/20 hover:border-green-500/40 transition-all duration-300 group">
-                <div className="w-12 h-12 bg-green-500/20 rounded-lg flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
-                  <Zap className="w-6 h-6 text-green-400" />
+              <div className="bg-gradient-to-br from-green-500/10 to-emerald-500/10 rounded-2xl p-6 border border-green-500/20 hover:border-green-500/40 transition-all duration-300 group relative overflow-hidden">
+                <div className="absolute inset-0 flex items-center justify-center opacity-15">
+                  <img src="/images/solution-smart-campaigns.svg" alt="Smart WhatsApp campaigns" className="w-full h-full object-cover" />
                 </div>
-                <h3 className="text-white font-semibold mb-2">Smart Campaigns</h3>
-                <p className="text-gray-300 text-sm">Automated WhatsApp marketing, personalized offers, customer retention</p>
-                <div className="mt-4 text-xs text-green-400 font-medium">+45% Repeat Customers</div>
+                <div className="relative z-10">
+                  <div className="w-12 h-12 bg-green-500/20 rounded-lg flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                    <Zap className="w-6 h-6 text-green-400" />
+                  </div>
+                  <h3 className="text-white font-semibold mb-2">Smart Campaigns</h3>
+                  <p className="text-gray-300 text-sm">Automated WhatsApp marketing, personalized offers, customer retention</p>
+                  <div className="mt-4 text-xs text-green-400 font-medium">+45% Repeat Customers</div>
+                </div>
               </div>
             </div>
           </div>

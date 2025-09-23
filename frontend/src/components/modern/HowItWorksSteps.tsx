@@ -200,17 +200,29 @@ const HowItWorksSteps = () => {
 
         {/* Bottom CTA */}
         <div className={`text-center mt-16 transition-all duration-1000 delay-1000 ${isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'}`}>
-          <div className="bg-gradient-to-r from-slate-800/50 to-slate-700/50 rounded-2xl p-8 border border-slate-600/30 max-w-2xl mx-auto">
-            <h3 className="text-2xl font-bold text-white mb-4">
-              Ready to get started?
-            </h3>
-            <p className="text-gray-300 mb-6">
-              Join 500+ businesses already growing with BillBox
-            </p>
-            <button className="inline-flex items-center px-8 py-4 bg-gradient-to-r from-blue-600 to-purple-600 rounded-xl text-white font-semibold hover:from-blue-700 hover:to-purple-700 transition-all duration-300 hover:scale-105 group">
-              Start Free Trial
-              <ArrowRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" />
-            </button>
+          <div className="relative bg-gradient-to-r from-slate-800/50 to-slate-700/50 rounded-2xl p-8 border border-slate-600/30 max-w-2xl mx-auto overflow-hidden">
+            {/* Background Lifestyle Image */}
+            <div className="absolute inset-0 opacity-15">
+              <img 
+                src="/images/lifestyle-store-owner-2.svg" 
+                alt="Store owner using BillBox"
+                className="w-full h-full object-cover rounded-2xl"
+              />
+              <div className="absolute inset-0 bg-gradient-to-r from-slate-900/90 to-slate-800/90 rounded-2xl" />
+            </div>
+            
+            <div className="relative z-10">
+              <h3 className="text-2xl font-bold text-white mb-4">
+                Ready to get started?
+              </h3>
+              <p className="text-gray-300 mb-6">
+                Join 500+ businesses already growing with BillBox
+              </p>
+              <button className="inline-flex items-center px-8 py-4 bg-gradient-to-r from-blue-600 to-purple-600 rounded-xl text-white font-semibold hover:from-blue-700 hover:to-purple-700 transition-all duration-300 hover:scale-105 group">
+                Start Free Trial
+                <ArrowRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" />
+              </button>
+            </div>
           </div>
         </div>
       </div>

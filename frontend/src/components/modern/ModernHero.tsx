@@ -94,59 +94,14 @@ const ModernHero = () => {
 
           {/* Right Visual */}
           <div className={`relative transition-all duration-1000 delay-300 ease-out ${isVisible ? 'opacity-100 translate-x-0' : 'opacity-0 translate-x-10'}`}>
-            {/* Dashboard Mockup */}
+            {/* Hero Image */}
             <div className="relative">
-              {/* Main Dashboard Card */}
-              <div className="bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-xl rounded-2xl p-6 border border-white/10 shadow-2xl">
-                {/* Header */}
-                <div className="flex items-center justify-between mb-6">
-                  <div className="flex items-center space-x-3">
-                    <div className="w-8 h-8 bg-gradient-to-r from-blue-500 to-purple-500 rounded-lg"></div>
-                    <span className="text-white font-semibold">BillBox Dashboard</span>
-                  </div>
-                  <div className="flex space-x-2">
-                    <div className="w-3 h-3 bg-red-500 rounded-full"></div>
-                    <div className="w-3 h-3 bg-yellow-500 rounded-full"></div>
-                    <div className="w-3 h-3 bg-green-500 rounded-full"></div>
-                  </div>
-                </div>
-
-                {/* Stats Cards */}
-                <div className="grid grid-cols-2 gap-4 mb-6">
-                  <div className="bg-gradient-to-r from-blue-500/20 to-purple-500/20 rounded-lg p-4 border border-blue-500/20">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <p className="text-gray-300 text-sm">Revenue</p>
-                        <p className="text-white text-xl font-bold">₹8.5L</p>
-                      </div>
-                      <TrendingUp className="w-6 h-6 text-green-400" />
-                    </div>
-                  </div>
-                  <div className="bg-gradient-to-r from-purple-500/20 to-pink-500/20 rounded-lg p-4 border border-purple-500/20">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <p className="text-gray-300 text-sm">Customers</p>
-                        <p className="text-white text-xl font-bold">2,450</p>
-                      </div>
-                      <Users className="w-6 h-6 text-blue-400" />
-                    </div>
-                  </div>
-                </div>
-
-                {/* Chart Placeholder */}
-                <div className="bg-gradient-to-r from-gray-800/50 to-gray-700/50 rounded-lg p-4 border border-gray-600/30">
-                  <div className="flex items-end space-x-2 h-20">
-                    {[40, 65, 45, 80, 55, 90, 70].map((height, i) => (
-                      <div 
-                        key={i}
-                        className="bg-gradient-to-t from-blue-500 to-purple-500 rounded-sm flex-1 transition-all duration-1000 delay-500"
-                        style={{ height: `${height}%` }}
-                      />
-                    ))}
-                  </div>
-                </div>
-              </div>
-
+              <img 
+                src="/images/hero-store-owner.svg" 
+                alt="Young store owner with BillBox app and holographic receipts"
+                className="w-full h-auto max-w-lg mx-auto filter drop-shadow-2xl"
+              />
+              
               {/* Floating Elements */}
               <div className="absolute -top-4 -right-4 bg-gradient-to-r from-green-500 to-emerald-500 rounded-full p-3 shadow-lg animate-bounce">
                 <Zap className="w-6 h-6 text-white" />
@@ -155,6 +110,9 @@ const ModernHero = () => {
               <div className="absolute -bottom-4 -left-4 bg-gradient-to-r from-pink-500 to-rose-500 rounded-full p-3 shadow-lg animate-pulse">
                 <TrendingUp className="w-6 h-6 text-white" />
               </div>
+
+              {/* Glassmorphism Overlay */}
+              <div className="absolute inset-0 bg-gradient-to-t from-transparent via-transparent to-white/5 rounded-2xl backdrop-blur-sm"></div>
             </div>
           </div>
         </div>

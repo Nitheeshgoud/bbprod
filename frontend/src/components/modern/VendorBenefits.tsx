@@ -129,11 +129,21 @@ const VendorBenefits = () => {
         </div>
 
         {/* Success Stories Section */}
-        <div className={`bg-gradient-to-r from-slate-800/50 to-slate-700/50 rounded-3xl p-8 lg:p-12 border border-slate-600/30 transition-all duration-1000 delay-500 ${isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'}`}>
-          <div className="grid lg:grid-cols-2 gap-12 items-center">
+        <div className={`relative bg-gradient-to-r from-slate-800/50 to-slate-700/50 rounded-3xl p-8 lg:p-12 border border-slate-600/30 transition-all duration-1000 delay-500 overflow-hidden ${isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'}`}>
+          {/* Background Lifestyle Image */}
+          <div className="absolute inset-0 opacity-20">
+            <img 
+              src="/images/lifestyle-store-owner-1.svg" 
+              alt="Store owner success story"
+              className="w-full h-full object-cover rounded-3xl"
+            />
+            <div className="absolute inset-0 bg-gradient-to-r from-slate-900/80 to-slate-800/80 rounded-3xl" />
+          </div>
+          
+          <div className="grid lg:grid-cols-2 gap-12 items-center relative z-10">
             {/* Left Content */}
             <div>
-              <div className="inline-flex items-center px-4 py-2 rounded-full bg-green-500/10 border border-green-500/20 mb-6">
+              <div className="inline-flex items-center px-4 py-2 rounded-full bg-green-500/10 border border-green-500/20 mb-6 backdrop-blur-sm">
                 <MessageSquare className="w-4 h-4 text-green-400 mr-2" />
                 <span className="text-sm font-medium text-green-300">Success Story</span>
               </div>
@@ -157,19 +167,19 @@ const VendorBenefits = () => {
 
             {/* Right Stats */}
             <div className="grid grid-cols-2 gap-6">
-              <div className="text-center p-6 bg-gradient-to-br from-blue-500/10 to-purple-500/10 rounded-2xl border border-blue-500/20">
+              <div className="text-center p-6 bg-gradient-to-br from-blue-500/20 to-purple-500/20 rounded-2xl border border-blue-500/30 backdrop-blur-sm">
                 <div className="text-3xl font-bold text-white mb-2">₹12L+</div>
                 <div className="text-gray-300">Additional Revenue</div>
               </div>
-              <div className="text-center p-6 bg-gradient-to-br from-green-500/10 to-emerald-500/10 rounded-2xl border border-green-500/20">
+              <div className="text-center p-6 bg-gradient-to-br from-green-500/20 to-emerald-500/20 rounded-2xl border border-green-500/30 backdrop-blur-sm">
                 <div className="text-3xl font-bold text-white mb-2">2,800+</div>
                 <div className="text-gray-300">Happy Customers</div>
               </div>
-              <div className="text-center p-6 bg-gradient-to-br from-purple-500/10 to-pink-500/10 rounded-2xl border border-purple-500/20">
+              <div className="text-center p-6 bg-gradient-to-br from-purple-500/20 to-pink-500/20 rounded-2xl border border-purple-500/30 backdrop-blur-sm">
                 <div className="text-3xl font-bold text-white mb-2">85%</div>
                 <div className="text-gray-300">Customer Retention</div>
               </div>
-              <div className="text-center p-6 bg-gradient-to-br from-orange-500/10 to-red-500/10 rounded-2xl border border-orange-500/20">
+              <div className="text-center p-6 bg-gradient-to-br from-orange-500/20 to-red-500/20 rounded-2xl border border-orange-500/30 backdrop-blur-sm">
                 <div className="text-3xl font-bold text-white mb-2">3 Months</div>
                 <div className="text-gray-300">ROI Timeline</div>
               </div>
