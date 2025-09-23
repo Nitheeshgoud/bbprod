@@ -1,7 +1,8 @@
 const { docClient } = require('../config/dynamodb');
-const { ScanCommand, QueryCommand } = require('@aws-sdk/lib-dynamodb');
+const { ScanCommand, QueryCommand, PutCommand } = require('@aws-sdk/lib-dynamodb');
 
 const TABLE_NAME = process.env.DYNAMODB_TABLE || 'Invoices';
+const CAMPAIGN_TABLE_NAME = 'campaignDetailsStore';
 
 class AnalyticsService {
   // Get all unique stores from DynamoDB
@@ -142,6 +143,56 @@ class AnalyticsService {
       };
     } catch (error) {
       console.error('Error fetching KPIs:', error);
+      throw error;
+    }
+  }
+
+  // Insert campaign details into campaignDetailsStore table
+  async insertCampaignDetail(campaignDetail) {
+    try {
+      const command = new PutCommand({
+        TableName: CAMPAIGN_TABLE_NAME,
+        Item: {
+          store_id: campaignDetail.store_id,
+          sent_at: campaignDetail.sent_at,
+          campaign_name: campaignDetail.campaign_name,
+          customer_phone: campaignDetail.customer_phone,
+          customer_name: campaignDetail.customer_name,
+          status: campaignDetail.status
+        }
+      });
+      
+      await docClient.send(command);
+      return { success: true };
+    } catch (error) {
+      console.error('Error inserting campaign detail:', error);
+      throw error;
+    }
+  }
+
+  // Get campaign history for a specific store
+  async getCampaignHistory(storeId) {
+    try {
+      const command = new QueryCommand({
+        TableName: CAMPAIGN_TABLE_NAME,
+        KeyConditionExpression: 'store_id = :storeId',
+        ExpressionAttributeValues: {
+          ':storeId': storeId
+        },
+        ScanIndexForward: false // Sort by sent_at in descending order (newest first)
+      });
+      
+      const result = await docClient.send(command);
+      
+      return result.Items.map(item => ({
+        campaignName: item.campaign_name,
+        customerPhone: item.customer_phone,
+        customerName: item.customer_name,
+        sentDate: item.sent_at,
+        status: item.status
+      }));
+    } catch (error) {
+      console.error('Error fetching campaign history:', error);
       throw error;
     }
   }

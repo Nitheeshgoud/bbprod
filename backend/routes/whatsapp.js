@@ -4,6 +4,7 @@ const router = express.Router();
 const { logger, getLogBuffer } = require('../config/logger');
 const whatsappService = require('../services/whatsappService');
 const EventBuffer = require('../services/eventBuffer');
+const analyticsService = require('../services/analyticsService');
 
 // Official WhatsApp Cloud API send message function
 async function sendMessage(to, body, whatsappApiUrl, accessToken) {
@@ -462,13 +463,25 @@ router.post('/campaigns/send', async (req, res) => {
         // Use the exact WhatsApp API format specified
         const result = await sendMessage(recipient.phone, message, whatsappApiUrl, accessToken);
         
+        const sentAt = new Date().toISOString();
+        
         results.push({
           phone: recipient.phone,
           name: recipient.name,
           success: true,
           messageId: result.messages?.[0]?.id,
           status: 'sent',
-          sentDate: new Date().toISOString()
+          sentDate: sentAt
+        });
+        
+        // Insert campaign detail into campaignDetailsStore table
+        await analyticsService.insertCampaignDetail({
+          store_id: storeId,
+          sent_at: sentAt,
+          campaign_name: name,
+          customer_phone: recipient.phone,
+          customer_name: recipient.name,
+          status: 'delivered'
         });
         
         // Add event to buffer with campaign details
@@ -476,7 +489,7 @@ router.post('/campaigns/send', async (req, res) => {
           id: result.messages?.[0]?.id || `campaign_${Date.now()}_${recipient.phone}`,
           type: 'campaign',
           text: message,
-          timestamp: new Date().toISOString(),
+          timestamp: sentAt,
           recipient: recipient.phone,
           campaignName: name,
           customerName: recipient.name
@@ -485,14 +498,30 @@ router.post('/campaigns/send', async (req, res) => {
         
       } catch (error) {
         logger.error('Failed to send message to customer', { phone: recipient.phone, error: error.message });
+        const sentAt = new Date().toISOString();
+        
         results.push({
           phone: recipient.phone,
           name: recipient.name,
           success: false,
           status: 'failed',
           error: error.message,
-          sentDate: new Date().toISOString()
+          sentDate: sentAt
         });
+        
+        // Insert failed campaign detail into campaignDetailsStore table
+        try {
+          await analyticsService.insertCampaignDetail({
+            store_id: storeId,
+            sent_at: sentAt,
+            campaign_name: name,
+            customer_phone: recipient.phone,
+            customer_name: recipient.name,
+            status: 'failed'
+          });
+        } catch (dbError) {
+          logger.error('Failed to insert campaign detail to DB', { phone: recipient.phone, error: dbError.message });
+        }
       }
     }
     
